@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = path.resolve(__dirname, '../dist/cli.js');
 
 function makeTempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'envflight-cli-'));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'envflight-cli-')));
 }
 
 test('--fix safely appends undocumented keys as empty placeholders without copying secrets', () => {

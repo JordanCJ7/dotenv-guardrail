@@ -24,7 +24,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && node --test",
     "check": "npm run typecheck && npm test",
     "prepublishOnly": "npm run check"
   },

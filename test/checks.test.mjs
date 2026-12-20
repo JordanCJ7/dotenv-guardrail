@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { checkEnv, formatJson, formatSarif } from '../dist/index.js';
 
 function makeTempDir(prefix = 'envflight-test-') {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 }
 
 function writeFiles(root, files) {
