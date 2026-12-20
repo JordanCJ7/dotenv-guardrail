@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to `envflight` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-20
+
+### Added
+- Zero-config, zero-dependency CLI (`npx envflight`) and typed ESM programmatic API (`checkEnv`, `parseEnvFile`, `parseEnvContent`, `formatResult`).
+- Six built-in pre-flight checks:
+  - `drift`: missing keys, undocumented extra keys, empty values, duplicate keys, and syntax issues.
+  - `public-leak`: framework client-bundle leak guard (`NEXT_PUBLIC_`, `VITE_` + custom `envPrefix`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`, `PUBLIC_`, `REACT_APP_`, etc.) with smart public-key allowlist.
+  - `git-guard`: `git check-ignore`, `git ls-files` (already tracked `.env`), and `git diff --cached` (`--staged` pre-commit mode).
+  - `secret-leak`: live credential scanner for `.env.example` and tracked `.env*` files with strict redaction.
+  - `code-drift`: `process.env`, `import.meta.env`, `Bun.env`, and `Deno.env.get` phantom/unused variable audit.
+  - `ai-guard`: advisory check for `.cursorignore`, `.aiignore`, `.claudeignore`, and `.codeiumignore`.
+- Safe `--fix` mode (appends undocumented keys as empty placeholders without copying secret values; updates `.gitignore`).
+- Reporters for `pretty`, `json`, `github` (PR annotations), and `sarif` (SARIF 2.1.0).
+- Inline `# envflight-ignore` directives and optional `envflight.config.json` / `package.json#envflight` config.
