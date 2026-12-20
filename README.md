@@ -1,29 +1,25 @@
 # dotenv-guardrail
 
-**Zero-config, zero-dependency pre-flight check for `.env` files.**
+Zero-config CLI for catching `.env` drift, leaked client-side secrets, git exposure, and live keys in `.env.example`.
 
-Catch missing keys, client-bundle secret leaks (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_`, `PUBLIC_`), tracked `.env` files, and live API keys in `.env.example` — in under 50ms, before you push or deploy.
-
-[![npm version](https://img.shields.io/npm/v/dotenv-guardrail.svg)](https://www.npmjs.com/package/dotenv-guardrail)
+[![npm](https://img.shields.io/npm/v/dotenv-guardrail)](https://www.npmjs.com/package/dotenv-guardrail)
 [![CI](https://github.com/JordanCJ7/dotenv-guardrail/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/dotenv-guardrail/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/dotenv-guardrail.svg)](./LICENSE)
+[![license](https://img.shields.io/github/license/JordanCJ7/dotenv-guardrail)](./LICENSE)
 
----
+No runtime dependencies. Requires Node.js 18+.
 
-## 10-Second Quickstart
+## Quickstart
 
-Run in any project with zero setup:
+Run in any project directory without installing anything:
 
 ```bash
 npx dotenv-guardrail
 ```
 
-Example output:
-
 ```text
 .env
-  ERROR [env/public-leak] Client-exposed variable "NEXT_PUBLIC_OPENAI_API_KEY" uses client-exposed prefix "NEXT_PUBLIC_" — this will leak into the browser bundle. (.env:4)
-        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add to allowPublicKeys or append "# dotenv-guardrail-ignore public-leak".
+  ERROR [env/public-leak] Sensitive AI provider API key "NEXT_PUBLIC_OPENAI_API_KEY" uses client-exposed prefix "NEXT_PUBLIC_" — this will leak into the browser bundle. (.env:4)
+        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add "NEXT_PUBLIC_OPENAI_API_KEY" to allowPublicKeys or append "# dotenv-guardrail-ignore public-leak".
   WARN  [env/extra-key] Undocumented key "REDIS_URL" exists in ".env" but is missing from ".env.example". (.env:7)
         → Run "npx dotenv-guardrail --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
 
@@ -34,49 +30,43 @@ Example output:
 ✖ dotenv-guardrail failed: 2 errors, 1 warning (2 files checked in 9ms)
 ```
 
-> **Strict Redaction Guarantee:** `dotenv-guardrail` never prints raw secret values to stdout, stderr, JSON, GitHub annotations, or SARIF output.
+Raw secret values are always redacted in terminal, JSON, GitHub, and SARIF output.
 
----
+## Checks
 
-## Why `dotenv-guardrail`?
+| Suite | Rules | What it checks |
+| --- | --- | --- |
+| Drift and syntax | `env/missing-key`, `env/extra-key`, `env/empty-value`, `env/duplicate-key`, `env/syntax-error` | Missing or undocumented keys between `.env*` and `.env.example`, empty values, duplicate keys, and malformed lines. |
+| Public-prefix leaks | `env/public-leak` | Server secrets accidentally prefixed with `NEXT_PUBLIC_`, `VITE_` (including custom `envPrefix`), `EXPO_PUBLIC_`, `NUXT_PUBLIC_`, `PUBLIC_`, `REACT_APP_`, etc. Allowlists known client-safe keys (`pk_live_`, `phc_`, Sentry DSNs, Firebase web keys). |
+| Git exposure | `env/git-not-ignored`, `env/git-tracked`, `env/git-staged` | Uses `git check-ignore`, `git ls-files`, and `git diff --cached` to catch unignored, already-tracked, or staged `.env*` files. |
+| Template secrets | `env/live-secret` | Scans `.env.example` and tracked `.env*` files for live provider keys (OpenAI, Anthropic, Gemini, AWS, GitHub, Stripe, Slack, Resend, HuggingFace, JWTs, private keys, DB URLs with credentials). |
+| Codebase usage | `env/phantom-var`, `env/unused-var` | Scans `process.env`, `import.meta.env`, `Bun.env`, and `Deno.env.get` references to find variables missing from `.env` or unused in `.env.example`. |
+| AI ignore files | `env/ai-exposed` | Notes when `.cursorignore`, `.aiignore`, `.claudeignore`, or `.codeiumignore` exists without excluding `.env`. |
 
-Most `.env` tools either require maintaining a separate schema file or only solve one slice of the problem. `dotenv-guardrail` bundles **six high-signal checks** with **zero runtime dependencies** and **near-zero false positives**:
-
-| Check | Rules | What It Catches |
-| :--- | :--- | :--- |
-| **1. Drift & Syntax** | `env/missing-key`, `env/extra-key`, `env/empty-value`, `env/duplicate-key`, `env/syntax-error` | Missing or undocumented keys between `.env*` and `.env.example`, duplicate overrides, empty values, and malformed syntax. |
-| **2. Client-Bundle Leak Guard** | `env/public-leak` | Secrets accidentally prefixed with `NEXT_PUBLIC_`, `VITE_` (including custom `envPrefix`), `EXPO_PUBLIC_`, `NUXT_PUBLIC_`, `PUBLIC_`, `REACT_APP_`, etc. Includes a smart allowlist for intentionally public keys (`pk_live_`, `phc_`, Sentry DSN, Firebase web keys). |
-| **3. Git Exposure Guard** | `env/git-not-ignored`, `env/git-tracked`, `env/git-staged` | Uses real `git check-ignore`, `git ls-files`, and `git diff --cached` — catches `.env` files that were committed *before* `.gitignore` was updated. |
-| **4. Live Secret Scanner** | `env/live-secret` | Real OpenAI, Anthropic, Gemini, AWS, GitHub, Stripe, Slack, Resend, HuggingFace, JWT, private key, and DB-credential leaks pasted into `.env.example` or tracked `.env*` files. |
-| **5. Codebase Usage Audit** | `env/phantom-var`, `env/unused-var` | Scans `process.env`, `import.meta.env`, `Bun.env`, and `Deno.env.get` to catch phantom vars missing from `.env` and dead vars in `.env.example`. |
-| **6. AI Context Advisory** | `env/ai-exposed` | Advisory check if `.cursorignore`, `.aiignore`, `.claudeignore`, or `.codeiumignore` exists without excluding `.env`. |
-
----
-
-## CLI Usage
+## Options
 
 ```bash
 npx dotenv-guardrail [options]
 ```
 
 | Flag | Description |
-| :--- | :--- |
-| `--cwd <dir>` | Working directory to inspect (default: current directory) |
-| `--env <file>` | Explicit `.env` file(s) to check (repeatable) |
-| `--example <file>` | Explicit example/template file (default: auto-detected) |
-| `--format <type>` | Output format: `pretty` \| `json` \| `github` \| `sarif` |
-| `--fix` | Safely append undocumented keys to `.env.example` as empty `KEY=` placeholders & add unignored `.env` files to `.gitignore` |
-| `--staged` | Pre-commit mode: focus git checks on staged files |
-| `--strict` | Treat warnings as errors (exit code `1`) |
-| `--no-drift` / `--no-public-leak` / `--no-git-guard` / `--no-secret-leak` / `--no-code-drift` / `--no-ai-guard` | Disable individual check suites |
+| --- | --- |
+| `--cwd <dir>` | Directory to check (defaults to current working directory). |
+| `--env <file>` | Specific `.env` file(s) to check. Can be repeated. |
+| `--example <file>` | Template file path (auto-detected if omitted). |
+| `--format <type>` | Output format: `pretty`, `json`, `github`, or `sarif`. |
+| `--fix` | Append undocumented keys to `.env.example` as empty `KEY=` placeholders and add unignored `.env*` files to `.gitignore`. Never copies secret values. |
+| `--staged` | Pre-commit mode focusing git checks on staged files. |
+| `--strict` | Treat warnings as errors (exit code `1`). |
+| `--no-<check>` | Disable a check suite: `drift`, `public-leak`, `git-guard`, `secret-leak`, `code-drift`, or `ai-guard`. |
+| `-v`, `--version` | Print version. |
+| `-h`, `--help` | Print help. |
 
-**Exit Codes:** `0` passed · `1` error-level findings · `2` invalid CLI arguments or config.
+**Exit codes:** `0` passed, `1` errors found, `2` invalid arguments or config.
 
----
+## CI and pre-commit
 
-## Pre-Commit & CI Recipes
-
-### Husky / `package.json`
+### package.json and Husky
 
 ```json
 {
@@ -93,17 +83,19 @@ In `.husky/pre-commit`:
 npx dotenv-guardrail --staged
 ```
 
-### GitHub Actions (Inline PR Annotations)
+### GitHub Actions
+
+Inline PR annotations:
 
 ```yaml
-- name: Env pre-flight check
+- name: Check environment files
   run: npx dotenv-guardrail --format github --strict
 ```
 
-### GitHub Code Scanning (SARIF)
+Code Scanning (SARIF 2.1.0):
 
 ```yaml
-- name: Run dotenv-guardrail (SARIF)
+- name: Run dotenv-guardrail
   run: npx dotenv-guardrail --format sarif > dotenv-guardrail.sarif
   continue-on-error: true
 
@@ -113,24 +105,20 @@ npx dotenv-guardrail --staged
     sarif_file: dotenv-guardrail.sarif
 ```
 
----
+## Ignoring rules and config
 
-## Escape Hatches & Optional Config
-
-### Inline Ignore Comments
+Ignore a line or file directly in `.env`:
 
 ```dotenv
 # dotenv-guardrail-ignore public-leak
-NEXT_PUBLIC_CUSTOM_TOKEN=intentionally_public_value
+NEXT_PUBLIC_CUSTOM_TOKEN=intentionally_public
 
 OPTIONAL_FLAG= # dotenv-guardrail-ignore empty-value
 ```
 
-Or at the top of a file: `# dotenv-guardrail-ignore-file unused-var`.
+For an entire file, add `# dotenv-guardrail-ignore-file unused-var` at the top.
 
-### Optional Configuration (`dotenv-guardrail.config.json` or `"dotenv-guardrail"` in `package.json`)
-
-No config file is required. When you want to customize rules:
+Optional configuration can live in `dotenv-guardrail.config.json` or under `"dotenv-guardrail"` in `package.json`:
 
 ```json
 {
@@ -145,9 +133,9 @@ No config file is required. When you want to customize rules:
 }
 ```
 
----
+## Programmatic API
 
-## Programmatic TypeScript API
+Ships as ESM with TypeScript declarations (`.d.ts`).
 
 ```ts
 import { checkEnv, formatResult } from 'dotenv-guardrail';
@@ -162,10 +150,6 @@ if (!result.ok) {
   process.exit(1);
 }
 ```
-
-Full TypeScript declarations (`.d.ts`) and JSDoc are included.
-
----
 
 ## License
 
