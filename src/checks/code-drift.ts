@@ -156,7 +156,7 @@ export function runCodeDriftCheck(
     for (let idx = 0; idx < lines.length; idx += 1) {
       const lineText = lines[idx] ?? '';
       if (!lineText.includes('.env')) continue;
-      if (/envflight-ignore(?:\s|$)/i.test(lineText)) continue;
+      if (/dotenv-preflight-ignore(?:\s|$)/i.test(lineText)) continue;
 
       for (const pattern of ENV_REF_PATTERNS) {
         pattern.lastIndex = 0;

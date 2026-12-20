@@ -38,9 +38,9 @@ export function formatSarif(result: CheckResult, version = '0.1.0'): string {
       {
         tool: {
           driver: {
-            name: 'envflight',
+            name: 'dotenv-preflight',
             version,
-            informationUri: 'https://github.com/JordanCJ7/envflight',
+            informationUri: 'https://github.com/JordanCJ7/dotenv-preflight',
             rules: triggeredRuleIds.map((id) => ({
               id,
               shortDescription: {

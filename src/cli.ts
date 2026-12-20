@@ -1,14 +1,14 @@
 import { parseArgs } from 'node:util';
 import { checkEnv, formatResult } from './index.js';
-import type { EnvflightOptions, OutputFormat } from './types.js';
+import type { PreflightOptions, OutputFormat } from './types.js';
 
 const VERSION = '0.1.0';
 
 const HELP_TEXT = `
-envflight v${VERSION} — Zero-config pre-flight check for .env files
+dotenv-preflight v${VERSION} — Zero-config pre-flight check for .env files
 
 Usage:
-  npx envflight [options]
+  npx dotenv-preflight [options]
 
 Options:
   --cwd <dir>          Working directory to inspect (default: current directory)
@@ -33,11 +33,11 @@ Exit Codes:
   2  Invalid CLI arguments or configuration error
 
 Examples:
-  npx envflight
-  npx envflight --fix
-  npx envflight --staged
-  npx envflight --format github --strict
-  npx envflight --format sarif > envflight.sarif
+  npx dotenv-preflight
+  npx dotenv-preflight --fix
+  npx dotenv-preflight --staged
+  npx dotenv-preflight --format github --strict
+  npx dotenv-preflight --format sarif > dotenv-preflight.sarif
 `.trim();
 
 const VALID_FORMATS = new Set<OutputFormat>(['pretty', 'json', 'github', 'sarif']);
@@ -69,7 +69,7 @@ function runCli(): void {
     });
   } catch (err) {
     process.stderr.write(
-      `envflight: ${err instanceof Error ? err.message : String(err)}\nRun "envflight --help" for usage.\n`,
+      `dotenv-preflight: ${err instanceof Error ? err.message : String(err)}\nRun "dotenv-preflight --help" for usage.\n`,
     );
     process.exit(2);
   }
@@ -89,13 +89,13 @@ function runCli(): void {
   const format = (values.format as string | undefined) ?? 'pretty';
   if (!VALID_FORMATS.has(format as OutputFormat)) {
     process.stderr.write(
-      `envflight: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
+      `dotenv-preflight: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
     );
     process.exit(2);
   }
 
   const positionalCwd = parsed.positionals[0];
-  const options: EnvflightOptions = {
+  const options: PreflightOptions = {
     cwd: (values.cwd as string | undefined) ?? positionalCwd,
     envFiles: values.env as string[] | undefined,
     exampleFile: values.example as string | undefined,
@@ -119,7 +119,7 @@ function runCli(): void {
     process.exit(result.ok ? 0 : 1);
   } catch (err) {
     process.stderr.write(
-      `envflight error: ${err instanceof Error ? err.message : String(err)}\n`,
+      `dotenv-preflight error: ${err instanceof Error ? err.message : String(err)}\n`,
     );
     process.exit(2);
   }

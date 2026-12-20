@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { EnvflightOptions, ResolvedConfig } from './types.js';
+import type { PreflightOptions, ResolvedConfig } from './types.js';
 
 export const DEFAULT_PUBLIC_PREFIXES = [
   'NEXT_PUBLIC_',
@@ -29,33 +29,34 @@ interface FileConfigShape {
   publicPrefixes?: string[];
   allowPublicKeys?: string[];
   ignoreKeys?: string[];
-  checks?: EnvflightOptions['checks'];
+  checks?: PreflightOptions['checks'];
   strict?: boolean;
   sourceDirs?: string[];
 }
 
 function readOptionalFileConfig(cwd: string): FileConfigShape {
-  // 1. envflight.config.json
-  const jsonPath = path.join(cwd, 'envflight.config.json');
+  // 1. dotenv-preflight.config.json
+  const jsonPath = path.join(cwd, 'dotenv-preflight.config.json');
   if (fs.existsSync(jsonPath)) {
     try {
       return JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as FileConfigShape;
     } catch (err) {
       throw new Error(
-        `Invalid JSON in envflight.config.json: ${err instanceof Error ? err.message : String(err)}`,
+        `Invalid JSON in dotenv-preflight.config.json: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   }
 
-  // 2. "envflight" field in package.json
+  // 2. "dotenv-preflight" field in package.json
   const pkgPath = path.join(cwd, 'package.json');
   if (fs.existsSync(pkgPath)) {
     try {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
-        envflight?: FileConfigShape;
+        'dotenv-preflight'?: FileConfigShape;
       };
-      if (pkg.envflight && typeof pkg.envflight === 'object') {
-        return pkg.envflight;
+      const pkgCfg = pkg['dotenv-preflight'];
+      if (pkgCfg && typeof pkgCfg === 'object') {
+        return pkgCfg;
       }
     } catch {
       // Ignore malformed package.json during config auto-discovery
@@ -165,7 +166,7 @@ function discoverSourceDirs(cwd: string): string[] {
  * Resolve final runtime configuration by merging defaults, optional config file,
  * and programmatic/CLI options.
  */
-export function resolveConfig(options: EnvflightOptions = {}): ResolvedConfig {
+export function resolveConfig(options: PreflightOptions = {}): ResolvedConfig {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const fileCfg = readOptionalFileConfig(cwd);
 

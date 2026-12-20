@@ -1,11 +1,11 @@
 {
-  "name": "envflight",
+  "name": "dotenv-preflight",
   "version": "0.1.0",
   "description": "Zero-config, zero-dependency pre-flight check for .env files — catches drift, client-bundle secret leaks, git exposure, and live keys in templates.",
   "type": "module",
   "sideEffects": false,
   "bin": {
-    "envflight": "./dist/cli.js"
+    "dotenv-preflight": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -52,11 +52,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JordanCJ7/envflight.git"
+    "url": "git+https://github.com/JordanCJ7/dotenv-preflight.git"
   },
-  "homepage": "https://github.com/JordanCJ7/envflight#readme",
+  "homepage": "https://github.com/JordanCJ7/dotenv-preflight#readme",
   "bugs": {
-    "url": "https://github.com/JordanCJ7/envflight/issues"
+    "url": "https://github.com/JordanCJ7/dotenv-preflight/issues"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

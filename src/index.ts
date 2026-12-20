@@ -16,7 +16,7 @@ import { formatSarif } from './reporters/sarif.js';
 import type {
   CheckResult,
   Diagnostic,
-  EnvflightOptions,
+  PreflightOptions,
   OutputFormat,
   ParsedEnvFile,
   ResolvedConfig,
@@ -27,7 +27,7 @@ export type {
   CheckResult,
   CheckToggles,
   Diagnostic,
-  EnvflightOptions,
+  PreflightOptions,
   OutputFormat,
   ParsedEnvEntry,
   ParsedEnvFile,
@@ -158,12 +158,12 @@ function executePass(config: ResolvedConfig): {
 }
 
 /**
- * Run all enabled `envflight` pre-flight checks in a workspace and return a
+ * Run all enabled `dotenv-preflight` pre-flight checks in a workspace and return a
  * structured `CheckResult`. Never mutates files unless `fix: true` is set.
  *
  * @example
  * ```ts
- * import { checkEnv } from 'envflight';
+ * import { checkEnv } from 'dotenv-preflight';
  *
  * const result = checkEnv({ cwd: process.cwd() });
  * if (!result.ok) {
@@ -171,7 +171,7 @@ function executePass(config: ResolvedConfig): {
  * }
  * ```
  */
-export function checkEnv(options: EnvflightOptions = {}): CheckResult {
+export function checkEnv(options: PreflightOptions = {}): CheckResult {
   const startedAt = performance.now();
   const config = resolveConfig(options);
 

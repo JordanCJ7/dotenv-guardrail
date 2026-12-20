@@ -1,12 +1,12 @@
-# envflight
+# dotenv-preflight
 
 **Zero-config, zero-dependency pre-flight check for `.env` files.**
 
 Catch missing keys, client-bundle secret leaks (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_`, `PUBLIC_`), tracked `.env` files, and live API keys in `.env.example` — in under 50ms, before you push or deploy.
 
-[![npm version](https://img.shields.io/npm/v/envflight.svg)](https://www.npmjs.com/package/envflight)
-[![CI](https://github.com/JordanCJ7/envflight/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/envflight/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/envflight.svg)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/dotenv-preflight.svg)](https://www.npmjs.com/package/dotenv-preflight)
+[![CI](https://github.com/JordanCJ7/dotenv-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/dotenv-preflight/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/dotenv-preflight.svg)](./LICENSE)
 
 ---
 
@@ -15,7 +15,7 @@ Catch missing keys, client-bundle secret leaks (`NEXT_PUBLIC_`, `VITE_`, `EXPO_P
 Run in any project with zero setup:
 
 ```bash
-npx envflight
+npx dotenv-preflight
 ```
 
 Example output:
@@ -23,24 +23,24 @@ Example output:
 ```text
 .env
   ERROR [env/public-leak] Client-exposed variable "NEXT_PUBLIC_OPENAI_API_KEY" uses client-exposed prefix "NEXT_PUBLIC_" — this will leak into the browser bundle. (.env:4)
-        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add to allowPublicKeys or append "# envflight-ignore public-leak".
+        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add to allowPublicKeys or append "# dotenv-preflight-ignore public-leak".
   WARN  [env/extra-key] Undocumented key "REDIS_URL" exists in ".env" but is missing from ".env.example". (.env:7)
-        → Run "npx envflight --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
+        → Run "npx dotenv-preflight --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
 
 .env.example
   ERROR [env/live-secret] Possible live GitHub Personal Access Token found in ".env.example" for key "GITHUB_TOKEN" (ghp_...wxyz). (.env.example:2)
         → Replace the value with an empty placeholder (GITHUB_TOKEN=) and rotate the credential if it was committed.
 
-✖ envflight failed: 2 errors, 1 warning (2 files checked in 9ms)
+✖ dotenv-preflight failed: 2 errors, 1 warning (2 files checked in 9ms)
 ```
 
-> **Strict Redaction Guarantee:** `envflight` never prints raw secret values to stdout, stderr, JSON, GitHub annotations, or SARIF output.
+> **Strict Redaction Guarantee:** `dotenv-preflight` never prints raw secret values to stdout, stderr, JSON, GitHub annotations, or SARIF output.
 
 ---
 
-## Why `envflight`?
+## Why `dotenv-preflight`?
 
-Most `.env` tools either require maintaining a separate schema file or only solve one slice of the problem. `envflight` bundles **six high-signal checks** with **zero runtime dependencies** and **near-zero false positives**:
+Most `.env` tools either require maintaining a separate schema file or only solve one slice of the problem. `dotenv-preflight` bundles **six high-signal checks** with **zero runtime dependencies** and **near-zero false positives**:
 
 | Check | Rules | What It Catches |
 | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ Most `.env` tools either require maintaining a separate schema file or only solv
 ## CLI Usage
 
 ```bash
-npx envflight [options]
+npx dotenv-preflight [options]
 ```
 
 | Flag | Description |
@@ -81,8 +81,8 @@ npx envflight [options]
 ```json
 {
   "scripts": {
-    "env:check": "envflight",
-    "env:fix": "envflight --fix"
+    "env:check": "dotenv-preflight",
+    "env:fix": "dotenv-preflight --fix"
   }
 }
 ```
@@ -90,27 +90,27 @@ npx envflight [options]
 In `.husky/pre-commit`:
 
 ```bash
-npx envflight --staged
+npx dotenv-preflight --staged
 ```
 
 ### GitHub Actions (Inline PR Annotations)
 
 ```yaml
 - name: Env pre-flight check
-  run: npx envflight --format github --strict
+  run: npx dotenv-preflight --format github --strict
 ```
 
 ### GitHub Code Scanning (SARIF)
 
 ```yaml
-- name: Run envflight (SARIF)
-  run: npx envflight --format sarif > envflight.sarif
+- name: Run dotenv-preflight (SARIF)
+  run: npx dotenv-preflight --format sarif > dotenv-preflight.sarif
   continue-on-error: true
 
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v3
   with:
-    sarif_file: envflight.sarif
+    sarif_file: dotenv-preflight.sarif
 ```
 
 ---
@@ -120,15 +120,15 @@ npx envflight --staged
 ### Inline Ignore Comments
 
 ```dotenv
-# envflight-ignore public-leak
+# dotenv-preflight-ignore public-leak
 NEXT_PUBLIC_CUSTOM_TOKEN=intentionally_public_value
 
-OPTIONAL_FLAG= # envflight-ignore empty-value
+OPTIONAL_FLAG= # dotenv-preflight-ignore empty-value
 ```
 
-Or at the top of a file: `# envflight-ignore-file unused-var`.
+Or at the top of a file: `# dotenv-preflight-ignore-file unused-var`.
 
-### Optional Configuration (`envflight.config.json` or `"envflight"` in `package.json`)
+### Optional Configuration (`dotenv-preflight.config.json` or `"dotenv-preflight"` in `package.json`)
 
 No config file is required. When you want to customize rules:
 
@@ -150,7 +150,7 @@ No config file is required. When you want to customize rules:
 ## Programmatic TypeScript API
 
 ```ts
-import { checkEnv, formatResult } from 'envflight';
+import { checkEnv, formatResult } from 'dotenv-preflight';
 
 const result = checkEnv({
   cwd: process.cwd(),

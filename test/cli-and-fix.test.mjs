@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = path.resolve(__dirname, '../dist/cli.js');
 
 function makeTempDir() {
-  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'envflight-cli-')));
+  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dotenv-preflight-cli-')));
 }
 
 test('--fix safely appends undocumented keys as empty placeholders without copying secrets', () => {
@@ -48,14 +48,14 @@ test('reporters emit valid pretty, github, and SARIF 2.1.0 output', () => {
 
     const pretty = formatPretty(result, false);
     assert.equal(pretty.includes('env/public-leak'), true);
-    assert.equal(pretty.includes('envflight failed'), true);
+    assert.equal(pretty.includes('dotenv-preflight failed'), true);
 
     const github = formatGitHub(result);
     assert.equal(github.startsWith('::error file=.env,title=env/public-leak,line=1::'), true);
 
     const sarif = JSON.parse(formatSarif(result));
     assert.equal(sarif.version, '2.1.0');
-    assert.equal(sarif.runs[0].tool.driver.name, 'envflight');
+    assert.equal(sarif.runs[0].tool.driver.name, 'dotenv-preflight');
     assert.equal(sarif.runs[0].results[0].ruleId, 'env/public-leak');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -72,7 +72,7 @@ test('CLI exits with 0 on clean repo, 1 on errors, and 2 on invalid args', () =>
       encoding: 'utf8',
     });
     assert.equal(passRun.status, 0);
-    assert.equal(passRun.stdout.includes('envflight passed'), true);
+    assert.equal(passRun.stdout.includes('dotenv-preflight passed'), true);
 
     fs.writeFileSync(path.join(dir, '.env'), 'NEXT_PUBLIC_DB_PASSWORD=secret\n', 'utf8');
     const failRun = spawnSync(process.execPath, [CLI_PATH, '--cwd', dir, '--no-git-guard', '--no-code-drift', '--format', 'json'], {

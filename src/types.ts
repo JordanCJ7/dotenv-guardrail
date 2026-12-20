@@ -1,10 +1,10 @@
 /**
- * Severity level for an envflight diagnostic.
+ * Severity level for an dotenv-preflight diagnostic.
  */
 export type Severity = 'error' | 'warning' | 'info';
 
 /**
- * Built-in rule identifiers emitted by envflight.
+ * Built-in rule identifiers emitted by dotenv-preflight.
  */
 export type RuleId =
   | 'env/missing-key'
@@ -27,7 +27,7 @@ export type RuleId =
 export type OutputFormat = 'pretty' | 'json' | 'github' | 'sarif';
 
 /**
- * A single actionable finding reported by envflight.
+ * A single actionable finding reported by dotenv-preflight.
  * Secret values are strictly redacted and never exposed in raw form.
  */
 export interface Diagnostic {
@@ -93,7 +93,7 @@ export interface CheckToggles {
 /**
  * User-configurable options for `checkEnv` and config files.
  */
-export interface EnvflightOptions {
+export interface PreflightOptions {
   /** Working directory to inspect (defaults to `process.cwd()`). */
   cwd?: string;
   /** Explicit list of `.env` files to check (relative to `cwd`). */

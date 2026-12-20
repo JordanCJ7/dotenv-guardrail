@@ -49,10 +49,10 @@ test('tracks duplicate keys and syntax issues', () => {
 
 test('supports inline, next-line, and file-level ignore directives', () => {
   const raw = [
-    '# envflight-ignore-file unused-var',
-    '# envflight-ignore public-leak',
+    '# dotenv-preflight-ignore-file unused-var',
+    '# dotenv-preflight-ignore public-leak',
     'NEXT_PUBLIC_SECRET=abc',
-    'EMPTY_OK= # envflight-ignore empty-value',
+    'EMPTY_OK= # dotenv-preflight-ignore empty-value',
   ].join('\n');
 
   const parsed = parseEnvContent(raw, '.env');
