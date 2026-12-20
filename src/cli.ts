@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { checkEnv, formatResult } from './index.js';
 import type { EnvflightOptions, OutputFormat } from './types.js';
 
-const VERSION = '1.0.0';
+const VERSION = '0.1.0';
 
 const HELP_TEXT = `
 envflight v${VERSION} — Zero-config pre-flight check for .env files

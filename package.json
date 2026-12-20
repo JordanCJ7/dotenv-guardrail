@@ -1,6 +1,6 @@
 {
   "name": "envflight",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Zero-config, zero-dependency pre-flight check for .env files — catches drift, client-bundle secret leaks, git exposure, and live keys in templates.",
   "type": "module",
   "sideEffects": false,
