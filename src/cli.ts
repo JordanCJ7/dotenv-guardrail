@@ -5,10 +5,10 @@ import type { PreflightOptions, OutputFormat } from './types.js';
 const VERSION = '0.1.0';
 
 const HELP_TEXT = `
-dotenv-gate v${VERSION} — Zero-config pre-flight check for .env files
+dotenv-guardrail v${VERSION} — Zero-config pre-flight check for .env files
 
 Usage:
-  npx dotenv-gate [options]
+  npx dotenv-guardrail [options]
 
 Options:
   --cwd <dir>          Working directory to inspect (default: current directory)
@@ -33,11 +33,11 @@ Exit Codes:
   2  Invalid CLI arguments or configuration error
 
 Examples:
-  npx dotenv-gate
-  npx dotenv-gate --fix
-  npx dotenv-gate --staged
-  npx dotenv-gate --format github --strict
-  npx dotenv-gate --format sarif > dotenv-gate.sarif
+  npx dotenv-guardrail
+  npx dotenv-guardrail --fix
+  npx dotenv-guardrail --staged
+  npx dotenv-guardrail --format github --strict
+  npx dotenv-guardrail --format sarif > dotenv-guardrail.sarif
 `.trim();
 
 const VALID_FORMATS = new Set<OutputFormat>(['pretty', 'json', 'github', 'sarif']);
@@ -69,7 +69,7 @@ function runCli(): void {
     });
   } catch (err) {
     process.stderr.write(
-      `dotenv-gate: ${err instanceof Error ? err.message : String(err)}\nRun "dotenv-gate --help" for usage.\n`,
+      `dotenv-guardrail: ${err instanceof Error ? err.message : String(err)}\nRun "dotenv-guardrail --help" for usage.\n`,
     );
     process.exit(2);
   }
@@ -89,7 +89,7 @@ function runCli(): void {
   const format = (values.format as string | undefined) ?? 'pretty';
   if (!VALID_FORMATS.has(format as OutputFormat)) {
     process.stderr.write(
-      `dotenv-gate: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
+      `dotenv-guardrail: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
     );
     process.exit(2);
   }
@@ -119,7 +119,7 @@ function runCli(): void {
     process.exit(result.ok ? 0 : 1);
   } catch (err) {
     process.stderr.write(
-      `dotenv-gate error: ${err instanceof Error ? err.message : String(err)}\n`,
+      `dotenv-guardrail error: ${err instanceof Error ? err.message : String(err)}\n`,
     );
     process.exit(2);
   }

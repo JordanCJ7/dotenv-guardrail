@@ -51,7 +51,7 @@ export function formatPretty(result: CheckResult, color = useColor()): string {
     const fileCount = result.filesChecked.length;
     const fileLabel = `${fileCount} file${fileCount === 1 ? '' : 's'}`;
     lines.push(
-      `${c.green(c.bold('✓ dotenv-gate passed'))} ${c.dim(`(${fileLabel} checked in ${result.durationMs}ms)`)}`,
+      `${c.green(c.bold('✓ dotenv-guardrail passed'))} ${c.dim(`(${fileLabel} checked in ${result.durationMs}ms)`)}`,
     );
     return lines.join('\n');
   }
@@ -85,7 +85,7 @@ export function formatPretty(result: CheckResult, color = useColor()): string {
   if (info > 0) parts.push(c.cyan(`${info} info`));
 
   const icon = result.ok ? c.green(c.bold('✓')) : c.red(c.bold('✖'));
-  const status = result.ok ? c.green(c.bold('dotenv-gate passed')) : c.red(c.bold('dotenv-gate failed'));
+  const status = result.ok ? c.green(c.bold('dotenv-guardrail passed')) : c.red(c.bold('dotenv-guardrail failed'));
   const fileCount = result.filesChecked.length;
   const fileLabel = `${fileCount} file${fileCount === 1 ? '' : 's'}`;
 

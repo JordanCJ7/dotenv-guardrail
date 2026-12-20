@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { checkEnv, formatJson, formatSarif } from '../dist/index.js';
 
-function makeTempDir(prefix = 'dotenv-gate-test-') {
+function makeTempDir(prefix = 'dotenv-guardrail-test-') {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 }
 

@@ -35,26 +35,26 @@ interface FileConfigShape {
 }
 
 function readOptionalFileConfig(cwd: string): FileConfigShape {
-  // 1. dotenv-gate.config.json
-  const jsonPath = path.join(cwd, 'dotenv-gate.config.json');
+  // 1. dotenv-guardrail.config.json
+  const jsonPath = path.join(cwd, 'dotenv-guardrail.config.json');
   if (fs.existsSync(jsonPath)) {
     try {
       return JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as FileConfigShape;
     } catch (err) {
       throw new Error(
-        `Invalid JSON in dotenv-gate.config.json: ${err instanceof Error ? err.message : String(err)}`,
+        `Invalid JSON in dotenv-guardrail.config.json: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   }
 
-  // 2. "dotenv-gate" field in package.json
+  // 2. "dotenv-guardrail" field in package.json
   const pkgPath = path.join(cwd, 'package.json');
   if (fs.existsSync(pkgPath)) {
     try {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
-        'dotenv-gate'?: FileConfigShape;
+        'dotenv-guardrail'?: FileConfigShape;
       };
-      const pkgCfg = pkg['dotenv-gate'];
+      const pkgCfg = pkg['dotenv-guardrail'];
       if (pkgCfg && typeof pkgCfg === 'object') {
         return pkgCfg;
       }

@@ -64,7 +64,7 @@ export function runDriftCheck(
           line: entry.line,
           key: entry.key,
           message: `Key "${entry.key}" is empty in "${file.relativePath}".`,
-          hint: `Set a value for "${entry.key}" or add "# dotenv-gate-ignore empty-value" if intentionally blank.`,
+          hint: `Set a value for "${entry.key}" or add "# dotenv-guardrail-ignore empty-value" if intentionally blank.`,
         });
       }
     }
@@ -125,7 +125,7 @@ export function runDriftCheck(
             line: entry.line,
             key,
             message: `Undocumented key "${key}" exists in "${file.relativePath}" but is missing from "${exampleFile.relativePath}".`,
-            hint: `Run "npx dotenv-gate --fix" to safely append "${key}=" as an empty placeholder to "${exampleFile.relativePath}".`,
+            hint: `Run "npx dotenv-guardrail --fix" to safely append "${key}=" as an empty placeholder to "${exampleFile.relativePath}".`,
           });
         }
       }

@@ -101,7 +101,7 @@ export function runPublicLeakCheck(
           key: entry.key,
           redactedPreview: entry.value ? redactSecret(entry.value) : undefined,
           message: `Sensitive ${matchedPattern.label} "${entry.key}" uses client-exposed prefix "${prefix}" — this will leak into the browser bundle.`,
-          hint: `Rename to "${remainder}" (server-only), or if intentionally public, add "${entry.key}" to allowPublicKeys or append "# dotenv-gate-ignore public-leak".`,
+          hint: `Rename to "${remainder}" (server-only), or if intentionally public, add "${entry.key}" to allowPublicKeys or append "# dotenv-guardrail-ignore public-leak".`,
         });
       }
     }

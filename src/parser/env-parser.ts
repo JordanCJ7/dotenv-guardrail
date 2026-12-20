@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ParsedEnvEntry, ParsedEnvFile } from '../types.js';
 
-const IGNORE_DIRECTIVE_RE = /dotenv-gate-ignore(?:-next-line)?(?:\s+([a-z0-9/_,\s-]+))?/i;
-const IGNORE_FILE_RE = /dotenv-gate-ignore-file(?:\s+([a-z0-9/_,\s-]+))?/i;
+const IGNORE_DIRECTIVE_RE = /dotenv-guardrail-ignore(?:-next-line)?(?:\s+([a-z0-9/_,\s-]+))?/i;
+const IGNORE_FILE_RE = /dotenv-guardrail-ignore-file(?:\s+([a-z0-9/_,\s-]+))?/i;
 const VALID_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**

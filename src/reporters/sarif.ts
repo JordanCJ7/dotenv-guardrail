@@ -38,9 +38,9 @@ export function formatSarif(result: CheckResult, version = '0.1.0'): string {
       {
         tool: {
           driver: {
-            name: 'dotenv-gate',
+            name: 'dotenv-guardrail',
             version,
-            informationUri: 'https://github.com/JordanCJ7/dotenv-gate',
+            informationUri: 'https://github.com/JordanCJ7/dotenv-guardrail',
             rules: triggeredRuleIds.map((id) => ({
               id,
               shortDescription: {

@@ -101,7 +101,7 @@ export function runGitGuardCheck(config: ResolvedConfig): {
           severity: 'error',
           file: rel,
           message: `Environment file "${rel}" is NOT ignored by .gitignore — one accidental "git add ." will commit your secrets.`,
-          hint: `Add "${rel}" to .gitignore or run "npx dotenv-gate --fix".`,
+          hint: `Add "${rel}" to .gitignore or run "npx dotenv-guardrail --fix".`,
         });
       }
     }

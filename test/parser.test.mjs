@@ -49,10 +49,10 @@ test('tracks duplicate keys and syntax issues', () => {
 
 test('supports inline, next-line, and file-level ignore directives', () => {
   const raw = [
-    '# dotenv-gate-ignore-file unused-var',
-    '# dotenv-gate-ignore public-leak',
+    '# dotenv-guardrail-ignore-file unused-var',
+    '# dotenv-guardrail-ignore public-leak',
     'NEXT_PUBLIC_SECRET=abc',
-    'EMPTY_OK= # dotenv-gate-ignore empty-value',
+    'EMPTY_OK= # dotenv-guardrail-ignore empty-value',
   ].join('\n');
 
   const parsed = parseEnvContent(raw, '.env');
