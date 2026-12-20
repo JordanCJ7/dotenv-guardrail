@@ -1,0 +1,66 @@
+{
+  "name": "envflight",
+  "version": "1.0.0",
+  "description": "Zero-config, zero-dependency pre-flight check for .env files — catches drift, client-bundle secret leaks, git exposure, and live keys in templates.",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "envflight": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "check": "npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "env",
+    "dotenv",
+    "env-check",
+    "dotenv-linter",
+    "dotenv-diff",
+    "secrets",
+    "secret-scanner",
+    "security",
+    "pre-commit",
+    "preflight",
+    "nextjs",
+    "vite",
+    "cli",
+    "sarif",
+    "ci"
+  ],
+  "author": "JordanCJ7",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JordanCJ7/envflight.git"
+  },
+  "homepage": "https://github.com/JordanCJ7/envflight#readme",
+  "bugs": {
+    "url": "https://github.com/JordanCJ7/envflight/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
+}
