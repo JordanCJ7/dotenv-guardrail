@@ -158,12 +158,12 @@ function executePass(config: ResolvedConfig): {
 }
 
 /**
- * Run all enabled `dotenv-preflight` pre-flight checks in a workspace and return a
+ * Run all enabled `dotenv-gate` pre-flight checks in a workspace and return a
  * structured `CheckResult`. Never mutates files unless `fix: true` is set.
  *
  * @example
  * ```ts
- * import { checkEnv } from 'dotenv-preflight';
+ * import { checkEnv } from 'dotenv-gate';
  *
  * const result = checkEnv({ cwd: process.cwd() });
  * if (!result.ok) {

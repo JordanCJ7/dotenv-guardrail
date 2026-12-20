@@ -1,11 +1,11 @@
 {
-  "name": "dotenv-preflight",
+  "name": "dotenv-gate",
   "version": "0.1.0",
   "description": "Zero-config, zero-dependency pre-flight check for .env files — catches drift, client-bundle secret leaks, git exposure, and live keys in templates.",
   "type": "module",
   "sideEffects": false,
   "bin": {
-    "dotenv-preflight": "dist/cli.js"
+    "dotenv-gate": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -52,11 +52,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JordanCJ7/dotenv-preflight.git"
+    "url": "git+https://github.com/JordanCJ7/dotenv-gate.git"
   },
-  "homepage": "https://github.com/JordanCJ7/dotenv-preflight#readme",
+  "homepage": "https://github.com/JordanCJ7/dotenv-gate#readme",
   "bugs": {
-    "url": "https://github.com/JordanCJ7/dotenv-preflight/issues"
+    "url": "https://github.com/JordanCJ7/dotenv-gate/issues"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

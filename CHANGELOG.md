@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `dotenv-preflight` will be documented in this file.
+All notable changes to `dotenv-gate` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-12-20
 
 ### Added
-- Zero-config, zero-dependency CLI (`npx dotenv-preflight`) and typed ESM programmatic API (`checkEnv`, `parseEnvFile`, `parseEnvContent`, `formatResult`).
+- Zero-config, zero-dependency CLI (`npx dotenv-gate`) and typed ESM programmatic API (`checkEnv`, `parseEnvFile`, `parseEnvContent`, `formatResult`).
 - Six built-in pre-flight checks:
   - `drift`: missing keys, undocumented extra keys, empty values, duplicate keys, and syntax issues.
   - `public-leak`: framework client-bundle leak guard (`NEXT_PUBLIC_`, `VITE_` + custom `envPrefix`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`, `PUBLIC_`, `REACT_APP_`, etc.) with smart public-key allowlist.
@@ -18,4 +18,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ai-guard`: advisory check for `.cursorignore`, `.aiignore`, `.claudeignore`, and `.codeiumignore`.
 - Safe `--fix` mode (appends undocumented keys as empty placeholders without copying secret values; updates `.gitignore`).
 - Reporters for `pretty`, `json`, `github` (PR annotations), and `sarif` (SARIF 2.1.0).
-- Inline `# dotenv-preflight-ignore` directives and optional `dotenv-preflight.config.json` / `package.json#dotenv-preflight` config.
+- Inline `# dotenv-gate-ignore` directives and optional `dotenv-gate.config.json` / `package.json#dotenv-gate` config.

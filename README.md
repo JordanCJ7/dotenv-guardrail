@@ -1,12 +1,12 @@
-# dotenv-preflight
+# dotenv-gate
 
 **Zero-config, zero-dependency pre-flight check for `.env` files.**
 
 Catch missing keys, client-bundle secret leaks (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_`, `PUBLIC_`), tracked `.env` files, and live API keys in `.env.example` — in under 50ms, before you push or deploy.
 
-[![npm version](https://img.shields.io/npm/v/dotenv-preflight.svg)](https://www.npmjs.com/package/dotenv-preflight)
-[![CI](https://github.com/JordanCJ7/dotenv-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/dotenv-preflight/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/dotenv-preflight.svg)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/dotenv-gate.svg)](https://www.npmjs.com/package/dotenv-gate)
+[![CI](https://github.com/JordanCJ7/dotenv-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/dotenv-gate/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/dotenv-gate.svg)](./LICENSE)
 
 ---
 
@@ -15,7 +15,7 @@ Catch missing keys, client-bundle secret leaks (`NEXT_PUBLIC_`, `VITE_`, `EXPO_P
 Run in any project with zero setup:
 
 ```bash
-npx dotenv-preflight
+npx dotenv-gate
 ```
 
 Example output:
@@ -23,24 +23,24 @@ Example output:
 ```text
 .env
   ERROR [env/public-leak] Client-exposed variable "NEXT_PUBLIC_OPENAI_API_KEY" uses client-exposed prefix "NEXT_PUBLIC_" — this will leak into the browser bundle. (.env:4)
-        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add to allowPublicKeys or append "# dotenv-preflight-ignore public-leak".
+        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add to allowPublicKeys or append "# dotenv-gate-ignore public-leak".
   WARN  [env/extra-key] Undocumented key "REDIS_URL" exists in ".env" but is missing from ".env.example". (.env:7)
-        → Run "npx dotenv-preflight --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
+        → Run "npx dotenv-gate --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
 
 .env.example
   ERROR [env/live-secret] Possible live GitHub Personal Access Token found in ".env.example" for key "GITHUB_TOKEN" (ghp_...wxyz). (.env.example:2)
         → Replace the value with an empty placeholder (GITHUB_TOKEN=) and rotate the credential if it was committed.
 
-✖ dotenv-preflight failed: 2 errors, 1 warning (2 files checked in 9ms)
+✖ dotenv-gate failed: 2 errors, 1 warning (2 files checked in 9ms)
 ```
 
-> **Strict Redaction Guarantee:** `dotenv-preflight` never prints raw secret values to stdout, stderr, JSON, GitHub annotations, or SARIF output.
+> **Strict Redaction Guarantee:** `dotenv-gate` never prints raw secret values to stdout, stderr, JSON, GitHub annotations, or SARIF output.
 
 ---
 
-## Why `dotenv-preflight`?
+## Why `dotenv-gate`?
 
-Most `.env` tools either require maintaining a separate schema file or only solve one slice of the problem. `dotenv-preflight` bundles **six high-signal checks** with **zero runtime dependencies** and **near-zero false positives**:
+Most `.env` tools either require maintaining a separate schema file or only solve one slice of the problem. `dotenv-gate` bundles **six high-signal checks** with **zero runtime dependencies** and **near-zero false positives**:
 
 | Check | Rules | What It Catches |
 | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ Most `.env` tools either require maintaining a separate schema file or only solv
 ## CLI Usage
 
 ```bash
-npx dotenv-preflight [options]
+npx dotenv-gate [options]
 ```
 
 | Flag | Description |
@@ -81,8 +81,8 @@ npx dotenv-preflight [options]
 ```json
 {
   "scripts": {
-    "env:check": "dotenv-preflight",
-    "env:fix": "dotenv-preflight --fix"
+    "env:check": "dotenv-gate",
+    "env:fix": "dotenv-gate --fix"
   }
 }
 ```
@@ -90,27 +90,27 @@ npx dotenv-preflight [options]
 In `.husky/pre-commit`:
 
 ```bash
-npx dotenv-preflight --staged
+npx dotenv-gate --staged
 ```
 
 ### GitHub Actions (Inline PR Annotations)
 
 ```yaml
 - name: Env pre-flight check
-  run: npx dotenv-preflight --format github --strict
+  run: npx dotenv-gate --format github --strict
 ```
 
 ### GitHub Code Scanning (SARIF)
 
 ```yaml
-- name: Run dotenv-preflight (SARIF)
-  run: npx dotenv-preflight --format sarif > dotenv-preflight.sarif
+- name: Run dotenv-gate (SARIF)
+  run: npx dotenv-gate --format sarif > dotenv-gate.sarif
   continue-on-error: true
 
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v3
   with:
-    sarif_file: dotenv-preflight.sarif
+    sarif_file: dotenv-gate.sarif
 ```
 
 ---
@@ -120,15 +120,15 @@ npx dotenv-preflight --staged
 ### Inline Ignore Comments
 
 ```dotenv
-# dotenv-preflight-ignore public-leak
+# dotenv-gate-ignore public-leak
 NEXT_PUBLIC_CUSTOM_TOKEN=intentionally_public_value
 
-OPTIONAL_FLAG= # dotenv-preflight-ignore empty-value
+OPTIONAL_FLAG= # dotenv-gate-ignore empty-value
 ```
 
-Or at the top of a file: `# dotenv-preflight-ignore-file unused-var`.
+Or at the top of a file: `# dotenv-gate-ignore-file unused-var`.
 
-### Optional Configuration (`dotenv-preflight.config.json` or `"dotenv-preflight"` in `package.json`)
+### Optional Configuration (`dotenv-gate.config.json` or `"dotenv-gate"` in `package.json`)
 
 No config file is required. When you want to customize rules:
 
@@ -150,7 +150,7 @@ No config file is required. When you want to customize rules:
 ## Programmatic TypeScript API
 
 ```ts
-import { checkEnv, formatResult } from 'dotenv-preflight';
+import { checkEnv, formatResult } from 'dotenv-gate';
 
 const result = checkEnv({
   cwd: process.cwd(),

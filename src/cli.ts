@@ -5,10 +5,10 @@ import type { PreflightOptions, OutputFormat } from './types.js';
 const VERSION = '0.1.0';
 
 const HELP_TEXT = `
-dotenv-preflight v${VERSION} — Zero-config pre-flight check for .env files
+dotenv-gate v${VERSION} — Zero-config pre-flight check for .env files
 
 Usage:
-  npx dotenv-preflight [options]
+  npx dotenv-gate [options]
 
 Options:
   --cwd <dir>          Working directory to inspect (default: current directory)
@@ -33,11 +33,11 @@ Exit Codes:
   2  Invalid CLI arguments or configuration error
 
 Examples:
-  npx dotenv-preflight
-  npx dotenv-preflight --fix
-  npx dotenv-preflight --staged
-  npx dotenv-preflight --format github --strict
-  npx dotenv-preflight --format sarif > dotenv-preflight.sarif
+  npx dotenv-gate
+  npx dotenv-gate --fix
+  npx dotenv-gate --staged
+  npx dotenv-gate --format github --strict
+  npx dotenv-gate --format sarif > dotenv-gate.sarif
 `.trim();
 
 const VALID_FORMATS = new Set<OutputFormat>(['pretty', 'json', 'github', 'sarif']);
@@ -69,7 +69,7 @@ function runCli(): void {
     });
   } catch (err) {
     process.stderr.write(
-      `dotenv-preflight: ${err instanceof Error ? err.message : String(err)}\nRun "dotenv-preflight --help" for usage.\n`,
+      `dotenv-gate: ${err instanceof Error ? err.message : String(err)}\nRun "dotenv-gate --help" for usage.\n`,
     );
     process.exit(2);
   }
@@ -89,7 +89,7 @@ function runCli(): void {
   const format = (values.format as string | undefined) ?? 'pretty';
   if (!VALID_FORMATS.has(format as OutputFormat)) {
     process.stderr.write(
-      `dotenv-preflight: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
+      `dotenv-gate: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
     );
     process.exit(2);
   }
@@ -119,7 +119,7 @@ function runCli(): void {
     process.exit(result.ok ? 0 : 1);
   } catch (err) {
     process.stderr.write(
-      `dotenv-preflight error: ${err instanceof Error ? err.message : String(err)}\n`,
+      `dotenv-gate error: ${err instanceof Error ? err.message : String(err)}\n`,
     );
     process.exit(2);
   }

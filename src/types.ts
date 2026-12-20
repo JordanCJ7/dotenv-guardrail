@@ -1,10 +1,10 @@
 /**
- * Severity level for an dotenv-preflight diagnostic.
+ * Severity level for an dotenv-gate diagnostic.
  */
 export type Severity = 'error' | 'warning' | 'info';
 
 /**
- * Built-in rule identifiers emitted by dotenv-preflight.
+ * Built-in rule identifiers emitted by dotenv-gate.
  */
 export type RuleId =
   | 'env/missing-key'
@@ -27,7 +27,7 @@ export type RuleId =
 export type OutputFormat = 'pretty' | 'json' | 'github' | 'sarif';
 
 /**
- * A single actionable finding reported by dotenv-preflight.
+ * A single actionable finding reported by dotenv-gate.
  * Secret values are strictly redacted and never exposed in raw form.
  */
 export interface Diagnostic {

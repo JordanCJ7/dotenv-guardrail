@@ -25,7 +25,7 @@ function mapSeverity(severity: Severity): 'error' | 'warning' | 'notice' {
  */
 export function formatGitHub(result: CheckResult): string {
   if (result.diagnostics.length === 0) {
-    return `::notice title=dotenv-preflight::All checks passed (${result.filesChecked.length} files checked in ${result.durationMs}ms).`;
+    return `::notice title=dotenv-gate::All checks passed (${result.filesChecked.length} files checked in ${result.durationMs}ms).`;
   }
 
   return result.diagnostics
