@@ -26,7 +26,7 @@ function mapSarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
  * Format a `CheckResult` as a SARIF 2.1.0 report for GitHub Code Scanning
  * and enterprise security dashboards.
  */
-export function formatSarif(result: CheckResult, version = '0.2.0'): string {
+export function formatSarif(result: CheckResult, version = '0.2.1'): string {
   const triggeredRuleIds = Array.from(
     new Set(result.diagnostics.map((d) => d.rule)),
   );
