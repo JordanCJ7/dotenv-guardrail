@@ -76,6 +76,24 @@ const BUILTIN_ENV_VARS = new Set([
   'VERCEL',
   'VERCEL_ENV',
   'VERCEL_URL',
+  'VERCEL_PROJECT_ID',
+  'VERCEL_PROJECT_PRODUCTION_URL',
+  'VERCEL_BRANCH_URL',
+  'VERCEL_REGION',
+  'VERCEL_DEPLOYMENT_ID',
+  'VERCEL_AUTOMATION_BYPASS_SECRET',
+  'VERCEL_GIT_PROVIDER',
+  'VERCEL_GIT_REPO_SLUG',
+  'VERCEL_GIT_REPO_OWNER',
+  'VERCEL_GIT_COMMIT_REF',
+  'VERCEL_GIT_COMMIT_SHA',
+  'VERCEL_GIT_COMMIT_MESSAGE',
+  'VERCEL_GIT_COMMIT_AUTHOR_LOGIN',
+  'VERCEL_GIT_COMMIT_AUTHOR_NAME',
+  'NEXT_PUBLIC_VERCEL_ENV',
+  'NEXT_PUBLIC_VERCEL_URL',
+  'NEXT_PUBLIC_VERCEL_BRANCH_URL',
+  'NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL',
   'NETLIFY',
   'CF_PAGES',
   'GITHUB_ACTIONS',
@@ -203,9 +221,11 @@ export function runCodeDriftCheck(
   const definedKeys = new Set<string>();
   if (exampleFile) {
     for (const k of exampleFile.byKey.keys()) definedKeys.add(k);
+    for (const k of exampleFile.commentedKeys) definedKeys.add(k);
   }
   for (const file of envFiles) {
     for (const k of file.byKey.keys()) definedKeys.add(k);
+    for (const k of file.commentedKeys) definedKeys.add(k);
   }
 
   // 1. Phantom vars: used in code but missing from all env & example files
