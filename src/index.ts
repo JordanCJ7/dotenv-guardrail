@@ -6,7 +6,7 @@ import { runDriftCheck } from './checks/drift.js';
 import { runGitGuardCheck } from './checks/git-guard.js';
 import { runPublicLeakCheck } from './checks/public-leak.js';
 import { runSecretLeakCheck } from './checks/secret-leak.js';
-import { resolveConfig } from './config.js';
+import { discoverWorkspaces, resolveConfig } from './config.js';
 import { applySafeFixes } from './fix/auto-fix.js';
 import { parseEnvContent, parseEnvFile } from './parser/env-parser.js';
 import { formatGitHub } from './reporters/github.js';
@@ -40,6 +40,8 @@ export {
   DEFAULT_PUBLIC_PREFIXES,
   discoverEnvFiles,
   discoverExampleFile,
+  discoverWorkspaces,
+  isTemplateEnvFile,
   resolveConfig,
 } from './config.js';
 export { parseEnvContent, parseEnvFile } from './parser/env-parser.js';
@@ -174,6 +176,65 @@ function executePass(config: ResolvedConfig): {
 export function checkEnv(options: PreflightOptions = {}): CheckResult {
   const startedAt = performance.now();
   const config = resolveConfig(options);
+
+  if (config.workspaces) {
+    const rootResult = checkEnv({ ...options, workspaces: false });
+    const workspacePaths = discoverWorkspaces(config.cwd);
+
+    const allDiagnostics: Diagnostic[] = [...rootResult.diagnostics];
+    const allFilesChecked = new Set<string>(rootResult.filesChecked);
+    const allFixesApplied: string[] = [...rootResult.fixesApplied];
+
+    for (const ws of workspacePaths) {
+      const wsResult = checkEnv({
+        ...options,
+        cwd: path.join(config.cwd, ws),
+        workspaces: false,
+        envFiles: undefined,
+        exampleFile: undefined,
+        sourceDirs: undefined,
+        checks: {
+          ...config.checks,
+          gitGuard: false,
+        },
+      });
+
+      const prefixPath = (rel: string) =>
+        rel === ws || rel.startsWith(`${ws}/`) ? rel : `${ws}/${rel}`;
+
+      for (const d of wsResult.diagnostics) {
+        allDiagnostics.push({
+          ...d,
+          file: prefixPath(d.file),
+        });
+      }
+      for (const f of wsResult.filesChecked) {
+        allFilesChecked.add(prefixPath(f));
+      }
+      for (const fix of wsResult.fixesApplied) {
+        allFixesApplied.push(`[${ws}] ${fix}`);
+      }
+    }
+
+    const sorted = sortDiagnostics(allDiagnostics);
+    const summary = {
+      errors: sorted.filter((d) => d.severity === 'error').length,
+      warnings: sorted.filter((d) => d.severity === 'warning').length,
+      info: sorted.filter((d) => d.severity === 'info').length,
+    };
+    const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
+
+    return {
+      ok: summary.errors === 0,
+      cwd: config.cwd,
+      durationMs,
+      filesChecked: Array.from(allFilesChecked).sort(),
+      exampleFile: rootResult.exampleFile,
+      diagnostics: sorted,
+      summary,
+      fixesApplied: allFixesApplied,
+    };
+  }
 
   let pass = executePass(config);
   let fixesApplied: string[] = [];
