@@ -178,3 +178,88 @@ test('ai-guard flags .cursorignore that fails to exclude .env', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('secret-leak ignores inline placeholder DB URLs while catching real DB credentials', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': [
+        'SUPABASE_URL="postgres://postgres.[USERNAME]:[PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?workaround=supabase-pooler.vercel"',
+        'ANGLE_URL=postgres://<USER>:<PASS>@db.prod.example.io:5432/app',
+        'MASKED_URL=postgresql://***',
+        'LIVE_URL=postgres://produser:R3alS3cr3t99@db.prod.example.io:5432/app',
+      ].join('\n'),
+    });
+
+    const result = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+    const secrets = result.diagnostics.filter((d) => d.rule === 'env/live-secret');
+    assert.deepEqual(secrets.map((d) => d.key), ['LIVE_URL']);
+    assert.equal(formatJson(result).includes('R3alS3cr3t99'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('git-guard and discovery ignore template .env variants while catching tracked .env', () => {
+  const dir = makeTempDir();
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir });
+    execFileSync('git', ['config', 'user.name', 'Test User'], { cwd: dir });
+
+    writeFiles(dir, {
+      'apps/web/.env.example-e2e': 'API_URL=http://localhost:3000\n',
+      '.env.local.example': 'API_URL=\n',
+      '.env.dist': 'API_URL=\n',
+      '.env': 'SECRET=real\n',
+    });
+
+    execFileSync('git', ['add', '.'], { cwd: dir });
+    execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: dir });
+
+    const res = checkEnv({ cwd: dir, checks: { codeDrift: false } });
+    const tracked = res.diagnostics.filter((d) => d.rule === 'env/git-tracked').map((d) => d.file);
+    assert.deepEqual(tracked, ['.env']);
+    assert.deepEqual(res.filesChecked, ['.env']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('code-drift suppresses unused-var on dynamic env validation and ignores runner built-ins', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': 'PORT=\nMONGODB_URL=\nJWT_SECRET=\n',
+      '.env': 'PORT=3000\nMONGODB_URL=mongodb://localhost/app\nJWT_SECRET=dev\n',
+      'src/config.js': [
+        'const schema = { validate: (x) => x };',
+        'schema.validate(process.env);',
+        'const isTest = process.env.TEST || process.env.PLAYWRIGHT || process.env.CI_PLAYWRIGHT;',
+        'const missing = process.env.ACTUALLY_PHANTOM;',
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/unused-var'), false);
+    const phantoms = res.diagnostics.filter((d) => d.rule === 'env/phantom-var').map((d) => d.key);
+    assert.deepEqual(phantoms, ['ACTUALLY_PHANTOM']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('code-drift suppresses unused-var when iterating Object.entries(import.meta.env)', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': 'VITE_APP_API_URL=\nVITE_APP_MOCK=\n',
+      'src/env.ts': 'export const vars = Object.entries(import.meta.env);\n',
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/unused-var'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
