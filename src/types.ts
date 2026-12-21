@@ -75,6 +75,7 @@ export interface ParsedEnvFile {
     message: string;
     hint?: string;
   }>;
+  commentedKeys: Set<string>;
   fileIgnoredRules: Set<string>;
 }
 

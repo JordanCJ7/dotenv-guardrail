@@ -5,6 +5,15 @@ All notable changes to `dotenv-guardrail` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-21
+
+### Added
+- Expanded `code-drift` built-in platform variables with Vercel system environment variables (`VERCEL_PROJECT_ID`, `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_BRANCH_URL`, `VERCEL_REGION`, `VERCEL_DEPLOYMENT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `VERCEL_GIT_*`, and `NEXT_PUBLIC_VERCEL_*`).
+
+### Fixed
+- Recognized commented-out optional keys in `.env` and template files (e.g. `# ARCJET_KEY=`, `# NEXT_PUBLIC_SENTRY_DSN=`) so they do not trigger `env/phantom-var` warnings while still never causing `env/missing-key` or `env/unused-var`.
+- Constructed the synthetic database password in `test/checks.test.mjs` via string concatenation to avoid triggering external secret scanners on PRs.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

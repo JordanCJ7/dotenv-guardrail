@@ -5,6 +5,7 @@ import type { ParsedEnvEntry, ParsedEnvFile } from '../types.js';
 const IGNORE_DIRECTIVE_RE = /dotenv-guardrail-ignore(?:-next-line)?(?:\s+([a-z0-9/_,\s-]+))?/i;
 const IGNORE_FILE_RE = /dotenv-guardrail-ignore-file(?:\s+([a-z0-9/_,\s-]+))?/i;
 const VALID_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const COMMENTED_KEY_RE = /^#\s*(?:export\s+)?([A-Z_][A-Z0-9_]+)\s*=/;
 
 /**
  * Normalize a file path to workspace-relative POSIX slashes.
@@ -46,6 +47,7 @@ export function parseEnvContent(
   const entries: ParsedEnvEntry[] = [];
   const byKey = new Map<string, ParsedEnvEntry[]>();
   const syntaxIssues: ParsedEnvFile['syntaxIssues'] = [];
+  const commentedKeys = new Set<string>();
   const fileIgnoredRules = new Set<string>();
 
   const lines = content.split(/\r?\n/);
@@ -74,6 +76,11 @@ export function parseEnvContent(
         if (lineMatch) {
           for (const r of parseRuleTokens(lineMatch[1])) {
             pendingNextLineIgnores.add(r);
+          }
+        } else {
+          const commentedMatch = COMMENTED_KEY_RE.exec(trimmed);
+          if (commentedMatch?.[1]) {
+            commentedKeys.add(commentedMatch[1]);
           }
         }
       }
@@ -248,6 +255,7 @@ export function parseEnvContent(
     entries,
     byKey,
     syntaxIssues,
+    commentedKeys,
     fileIgnoredRules,
   };
 }

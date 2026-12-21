@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { checkEnv, formatResult } from './index.js';
 import type { PreflightOptions, OutputFormat } from './types.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 const HELP_TEXT = `
 dotenv-guardrail v${VERSION} — Zero-config pre-flight check for .env files
