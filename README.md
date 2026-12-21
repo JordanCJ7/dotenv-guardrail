@@ -58,6 +58,7 @@ npx dotenv-guardrail [options]
 | `--fix` | Append undocumented keys to `.env.example` as empty `KEY=` placeholders and add unignored `.env*` files to `.gitignore`. Never copies secret values. |
 | `--staged` | Pre-commit mode focusing git checks on staged files. |
 | `--strict` | Treat warnings as errors (exit code `1`). |
+| `-w`, `--workspaces` | Scan monorepo packages declared in `package.json` (`workspaces`) or `pnpm-workspace.yaml`. |
 | `--no-<check>` | Disable a check suite: `drift`, `public-leak`, `git-guard`, `secret-leak`, `code-drift`, or `ai-guard`. |
 | `-v`, `--version` | Print version. |
 | `-h`, `--help` | Print help. |
@@ -81,6 +82,14 @@ In `.husky/pre-commit`:
 
 ```bash
 npx dotenv-guardrail --staged
+```
+
+### Monorepos
+
+Scan the root and every package listed in `package.json` (`workspaces`) or `pnpm-workspace.yaml`:
+
+```bash
+npx dotenv-guardrail --workspaces
 ```
 
 ### GitHub Actions
