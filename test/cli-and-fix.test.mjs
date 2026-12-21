@@ -90,3 +90,46 @@ test('CLI exits with 0 on clean repo, 1 on errors, and 2 on invalid args', () =>
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('--workspaces discovers and checks package.json and pnpm-workspace.yaml packages', () => {
+  const dir = makeTempDir();
+  try {
+    fs.mkdirSync(path.join(dir, 'apps/web'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'packages/api'), { recursive: true });
+
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'mono', workspaces: ['apps/*'] }),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dir, 'pnpm-workspace.yaml'),
+      'packages:\n  - "packages/*"\n',
+      'utf8',
+    );
+    fs.writeFileSync(path.join(dir, 'apps/web/.env'), 'NEXT_PUBLIC_DB_PASSWORD=nope\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'packages/api/.env.example'), 'API_KEY=\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'packages/api/.env'), 'OTHER=1\n', 'utf8');
+
+    const run = spawnSync(
+      process.execPath,
+      [CLI_PATH, '--cwd', dir, '--workspaces', '--no-git-guard', '--no-code-drift', '--format', 'json'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(run.status, 1);
+
+    const parsed = JSON.parse(run.stdout);
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.filesChecked.includes('apps/web/.env'), true);
+    assert.equal(parsed.filesChecked.includes('packages/api/.env'), true);
+    assert.equal(parsed.filesChecked.includes('packages/api/.env.example'), true);
+
+    const webLeak = parsed.diagnostics.find((d) => d.rule === 'env/public-leak');
+    assert.equal(webLeak?.file, 'apps/web/.env');
+
+    const apiMissing = parsed.diagnostics.find((d) => d.rule === 'env/missing-key');
+    assert.equal(apiMissing?.file, 'packages/api/.env');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { checkEnv, formatResult } from './index.js';
 import type { PreflightOptions, OutputFormat } from './types.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 
 const HELP_TEXT = `
 dotenv-guardrail v${VERSION} — Zero-config pre-flight check for .env files
@@ -18,6 +18,7 @@ Options:
   --fix                Safely append undocumented keys as empty placeholders & update .gitignore
   --staged             Pre-commit mode: focus git checks on staged files
   --strict             Treat warnings as errors (exit code 1)
+  -w, --workspaces     Scan monorepo packages from package.json / pnpm-workspace.yaml
   --no-drift           Disable drift & syntax checks
   --no-public-leak     Disable client-bundle prefix leak checks
   --no-git-guard       Disable git ignore/tracked/staged checks
@@ -36,6 +37,7 @@ Examples:
   npx dotenv-guardrail
   npx dotenv-guardrail --fix
   npx dotenv-guardrail --staged
+  npx dotenv-guardrail --workspaces
   npx dotenv-guardrail --format github --strict
   npx dotenv-guardrail --format sarif > dotenv-guardrail.sarif
 `.trim();
@@ -57,6 +59,7 @@ function runCli(): void {
         fix: { type: 'boolean', default: false },
         staged: { type: 'boolean', default: false },
         strict: { type: 'boolean', default: false },
+        workspaces: { type: 'boolean', short: 'w', default: false },
         'no-drift': { type: 'boolean', default: false },
         'no-public-leak': { type: 'boolean', default: false },
         'no-git-guard': { type: 'boolean', default: false },
@@ -102,6 +105,7 @@ function runCli(): void {
     fix: Boolean(values.fix),
     staged: Boolean(values.staged),
     strict: Boolean(values.strict),
+    workspaces: Boolean(values.workspaces),
     checks: {
       drift: !values['no-drift'],
       publicLeak: !values['no-public-leak'],

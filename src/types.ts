@@ -116,6 +116,8 @@ export interface PreflightOptions {
   fix?: boolean;
   /** Directories to scan for `code-drift` (auto-detected if omitted). */
   sourceDirs?: string[];
+  /** Scan monorepo workspace packages declared in `package.json` or `pnpm-workspace.yaml`. */
+  workspaces?: boolean;
 }
 
 /**
@@ -133,6 +135,7 @@ export interface ResolvedConfig {
   staged: boolean;
   fix: boolean;
   sourceDirs: string[];
+  workspaces: boolean;
 }
 
 /**

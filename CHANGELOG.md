@@ -5,6 +5,17 @@ All notable changes to `dotenv-guardrail` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- Monorepo support via `-w, --workspaces` (reads `package.json` `workspaces` and `pnpm-workspace.yaml` and checks each package with prefixed diagnostic paths).
+- Expanded `code-drift` built-in runner variables (`TEST`, `PLAYWRIGHT`, `CI_PLAYWRIGHT`, `PLAYWRIGHT_TEST_BASE_URL`, `CYPRESS`, `STORYBOOK`, `VITEST_WORKER_ID`, `HOSTNAME`, `TMPDIR`, `TEMP`, `TMP`, `ANALYZE`, `TURBO_*`).
+
+### Fixed
+- Eliminated `env/live-secret` false positives on inline template placeholders in database URLs (e.g. `postgres://postgres.[USERNAME]:[PASSWORD]@...`, `<USER>:<PASS>`, and `***` masks).
+- Recognized template `.env` file variants (`.env.example-e2e`, `.env.local.example`, `.env.test.example`, `.env.dist`, `.env.defaults`, `.env.schema`) in both `git-guard` and file discovery.
+- Suppressed `env/unused-var` false positives when a codebase dynamically validates or iterates `process.env` / `import.meta.env` (e.g. Joi, Zod, `createEnv()`, `Object.entries(import.meta.env)`).
+
 ## [0.2.1] - 2026-12-21
 
 ### Added

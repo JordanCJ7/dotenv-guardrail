@@ -55,7 +55,22 @@ const BUILTIN_ENV_VARS = new Set([
   'NO_COLOR',
   'FORCE_COLOR',
   'VITEST',
+  'VITEST_WORKER_ID',
   'JEST_WORKER_ID',
+  'TEST',
+  'PLAYWRIGHT',
+  'CI_PLAYWRIGHT',
+  'PLAYWRIGHT_TEST_BASE_URL',
+  'CYPRESS',
+  'STORYBOOK',
+  'HOSTNAME',
+  'TMPDIR',
+  'TEMP',
+  'TMP',
+  'ANALYZE',
+  'TURBO_HASH',
+  'TURBO_TEAM',
+  'TURBO_TOKEN',
   'NEXT_RUNTIME',
   'NEXT_PHASE',
   'VERCEL',
@@ -81,6 +96,10 @@ const ENV_REF_PATTERNS: RegExp[] = [
   /\bimport\.meta\.env\[['"]([A-Z_][A-Z0-9_]*)['"]\]/g,
   /\bDeno\.env\.get\(\s*['"]([A-Z_][A-Z0-9_]*)['"]\s*\)/g,
 ];
+
+// Detects whole-object / dynamic env validation (e.g. Joi, Zod, t3-env, envalid, Vite Object.entries)
+const DYNAMIC_ENV_ACCESS_RE =
+  /\b(?:Object\.(?:entries|keys|values|assign)\(\s*(?:process|import\.meta|Bun)\.env\b|(?:validate|safeParse|parse|parseAsync|safeParseAsync|cleanEnv)\(\s*(?:process|import\.meta|Bun)\.env\b|\.\.\.(?:process|import\.meta|Bun)\.env\b|createEnv\s*\()/;
 
 interface CodeReference {
   file: string;
@@ -138,6 +157,7 @@ export function runCodeDriftCheck(
   if (sourceFiles.length === 0) return diagnostics;
 
   const references = new Map<string, CodeReference[]>();
+  let hasDynamicEnvAccess = false;
 
   for (const filePath of sourceFiles) {
     let content: string;
@@ -148,6 +168,12 @@ export function runCodeDriftCheck(
     }
 
     // Fast pre-check before line splitting
+    if (!content.includes('.env') && !content.includes('createEnv')) continue;
+
+    if (!hasDynamicEnvAccess && DYNAMIC_ENV_ACCESS_RE.test(content)) {
+      hasDynamicEnvAccess = true;
+    }
+
     if (!content.includes('.env')) continue;
 
     const rel = toPosixRelative(config.cwd, filePath);
@@ -203,7 +229,8 @@ export function runCodeDriftCheck(
   }
 
   // 2. Unused vars: in .env.example, never referenced in scanned source files
-  if (exampleFile) {
+  // Suppressed automatically when the repo validates/iterates process.env or import.meta.env dynamically
+  if (exampleFile && !hasDynamicEnvAccess) {
     for (const [key, entries] of exampleFile.byKey.entries()) {
       if (config.ignoreKeys.has(key) || BUILTIN_ENV_VARS.has(key)) continue;
       const entry = entries[0]!;
