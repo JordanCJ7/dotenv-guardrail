@@ -1,0 +1,51 @@
+name: Bug report / False positive
+description: Report a bug, crash, or false positive in dotenv-guardrail
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue. **Never paste real API keys, tokens, or secrets**—redact them first.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug or false positive clearly.
+      placeholder: e.g., env/public-leak flagged NEXT_PUBLIC_... which is intentionally public.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Share a redacted `.env` / `.env.example` snippet and the command you ran.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect dotenv-guardrail to report or exit with?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: dotenv-guardrail version
+      placeholder: e.g., 0.2.0
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js version & OS
+      placeholder: e.g., Node v22.14.0 on Windows 11 / macOS / Ubuntu
+    validations:
+      required: true

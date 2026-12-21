@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/JordanCJ7/dotenv-guardrail/security/advisories/new
+    about: Privately report security issues (redaction leaks, command injection, etc.) instead of opening a public issue.

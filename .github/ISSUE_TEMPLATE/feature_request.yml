@@ -1,0 +1,28 @@
+name: Feature request / New pattern
+description: Suggest a new check, framework prefix, secret pattern, or CLI option
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What `.env` mistake, secret format, or workflow gap does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the rule, CLI flag, secret pattern (with synthetic example), or API shape you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or context
+      description: Any relevant framework docs, links, or workarounds.
+    validations:
+      required: false
