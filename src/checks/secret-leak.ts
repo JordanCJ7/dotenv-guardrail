@@ -31,17 +31,24 @@ const SECRET_PATTERNS: SecretPattern[] = [
   { provider: 'PyPI API Token', regex: /\bpypi-[A-Za-z0-9_-]{32,}\b/ },
   { provider: 'Resend API key', regex: /\bre_[A-Za-z0-9_]{24,}\b/ },
   { provider: 'Private Key Block', regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
-  {
-    provider: 'Database URL with embedded credentials',
-    regex: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/[^:\s/@]+:[^@\s/]{6,}@(?!(?:localhost|127\.0\.0\.1|example\.com|your[-_]host|host)(?:[:/]|$))[^\s/]+/i,
-  },
 ];
 
 const PLACEHOLDER_RE =
   /^(?:your[_-]?|my[_-]?|replace[_-]?|change[_-]?me|placeholder|example|dummy|fake|test[_-]?|sample|todo|tbd|xxx+|000+|1234|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|\[[^\]]+\])/i;
 
 const PLACEHOLDER_SUBSTR_RE =
-  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx)/i;
+  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx|\*{3,})/i;
+
+const DB_URL_RE =
+  /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/([^:\s/@]+):([^@\s/]+)@([^:/\s?]+)/i;
+
+const DB_LOCAL_HOST_RE =
+  /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|::1|example\.com|your[-_]host|host|db|postgres|mysql|redis|mongo|\[[^\]]+\]|<[^>]+>)$/i;
+
+const DB_TEMPLATE_TOKEN_RE = /[\[\]<>]|\$\{|\{\{|\*{2,}/;
+
+const DB_DUMMY_PASSWORD_RE =
+  /^(?:password|passwd|secret|changeme|postgres|mysql|admin|root|test|dev)$/i;
 
 /**
  * Strictly redact a secret value so raw credentials are never emitted to
@@ -86,6 +93,29 @@ export function shannonEntropy(str: string): number {
   return entropy;
 }
 
+function detectDatabaseUrlSecret(value: string): SecretMatch | null {
+  const match = DB_URL_RE.exec(value);
+  if (!match) return null;
+
+  const pass = match[2] ?? '';
+  const host = match[3] ?? '';
+
+  if (DB_LOCAL_HOST_RE.test(host)) return null;
+  if (pass.length < 6) return null;
+  if (
+    isPlaceholderValue(pass) ||
+    DB_TEMPLATE_TOKEN_RE.test(pass) ||
+    DB_DUMMY_PASSWORD_RE.test(pass)
+  ) {
+    return null;
+  }
+
+  return {
+    provider: 'Database URL with embedded credentials',
+    redacted: redactSecret(value),
+  };
+}
+
 /**
  * Inspect a single value for known live-secret patterns (and optionally high-entropy
  * secrets on sensitive-sounding keys).
@@ -102,6 +132,9 @@ export function detectLiveSecret(key: string, value: string): SecretMatch | null
       };
     }
   }
+
+  const dbMatch = detectDatabaseUrlSecret(trimmed);
+  if (dbMatch) return dbMatch;
 
   // JWT token detection on sensitive keys (e.g., Supabase service role, auth secrets)
   if (

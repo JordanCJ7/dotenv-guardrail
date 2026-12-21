@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { isTemplateEnvFile } from '../config.js';
 import type { Diagnostic, ResolvedConfig } from '../types.js';
 
 function runGit(cwd: string, args: string[]): { ok: boolean; stdout: string } {
@@ -22,13 +23,7 @@ function isGitRepo(cwd: string): boolean {
 function isSecretEnvFilename(relPath: string, exampleFile: string | null): boolean {
   const base = relPath.split('/').pop() ?? relPath;
   if (exampleFile && relPath === exampleFile) return false;
-  if (
-    base === '.env.example' ||
-    base === '.env.template' ||
-    base === '.env.sample' ||
-    base === 'env.example' ||
-    base.endsWith('.schema')
-  ) {
+  if (isTemplateEnvFile(base)) {
     return false;
   }
   return base === '.env' || base.startsWith('.env.');
