@@ -60,3 +60,17 @@ test('supports inline, next-line, and file-level ignore directives', () => {
   assert.equal(parsed.byKey.get('NEXT_PUBLIC_SECRET')[0].ignoredRules.has('env/public-leak'), true);
   assert.equal(parsed.byKey.get('EMPTY_OK')[0].ignoredRules.has('env/empty-value'), true);
 });
+
+test('records commented-out uppercase env keys without treating prose comments as keys', () => {
+  const raw = [
+    '# OPTIONAL_KEY=',
+    '# export OTHER_KEY=value',
+    '# a=1',
+    '# example: foo=bar',
+    'REAL_KEY=123',
+  ].join('\n');
+
+  const parsed = parseEnvContent(raw, '.env.example');
+  assert.deepEqual(Array.from(parsed.commentedKeys).sort(), ['OPTIONAL_KEY', 'OTHER_KEY']);
+  assert.deepEqual(Array.from(parsed.byKey.keys()), ['REAL_KEY']);
+});

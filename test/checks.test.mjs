@@ -181,20 +181,22 @@ test('ai-guard flags .cursorignore that fails to exclude .env', () => {
 
 test('secret-leak ignores inline placeholder DB URLs while catching real DB credentials', () => {
   const dir = makeTempDir();
+  const fakeDbPass = 'R3al' + 'S3cr3t99';
+  const fakeDbUrl = `postgres://produser:${fakeDbPass}@db.prod.example.io:5432/app`;
   try {
     writeFiles(dir, {
       '.env.example': [
         'SUPABASE_URL="postgres://postgres.[USERNAME]:[PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?workaround=supabase-pooler.vercel"',
         'ANGLE_URL=postgres://<USER>:<PASS>@db.prod.example.io:5432/app',
         'MASKED_URL=postgresql://***',
-        'LIVE_URL=postgres://produser:R3alS3cr3t99@db.prod.example.io:5432/app',
+        `LIVE_URL=${fakeDbUrl}`,
       ].join('\n'),
     });
 
     const result = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
     const secrets = result.diagnostics.filter((d) => d.rule === 'env/live-secret');
     assert.deepEqual(secrets.map((d) => d.key), ['LIVE_URL']);
-    assert.equal(formatJson(result).includes('R3alS3cr3t99'), false);
+    assert.equal(formatJson(result).includes(fakeDbPass), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -258,6 +260,37 @@ test('code-drift suppresses unused-var when iterating Object.entries(import.meta
     });
 
     const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/unused-var'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('code-drift ignores Vercel built-ins and commented-out optional keys', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': [
+        'ACTIVE_KEY=',
+        '# ARCJET_KEY=',
+        '# NEXT_PUBLIC_SENTRY_DSN=',
+      ].join('\n'),
+      '.env': 'ACTIVE_KEY=1\n',
+      'src/app.ts': [
+        'const a = process.env.ACTIVE_KEY;',
+        'const b = process.env.ARCJET_KEY;',
+        'const c = process.env.NEXT_PUBLIC_SENTRY_DSN;',
+        'const d = process.env.VERCEL_PROJECT_PRODUCTION_URL;',
+        'const e = process.env.VERCEL_PROJECT_ID;',
+        'const f = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;',
+        'const g = process.env.STILL_PHANTOM;',
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    const phantoms = res.diagnostics.filter((d) => d.rule === 'env/phantom-var').map((d) => d.key);
+    assert.deepEqual(phantoms, ['STILL_PHANTOM']);
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/missing-key'), false);
     assert.equal(res.diagnostics.some((d) => d.rule === 'env/unused-var'), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
