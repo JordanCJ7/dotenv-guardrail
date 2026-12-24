@@ -101,6 +101,9 @@ function detectDatabaseUrlSecret(value: string): SecretMatch | null {
   const host = match[3] ?? '';
 
   if (DB_LOCAL_HOST_RE.test(host)) return null;
+  // Single-label hostnames without a dot (e.g. "typebot-db", "postgres-dev") are
+  // local / Docker Compose service names rather than live external databases.
+  if (!host.includes('.') && !host.includes(':')) return null;
   if (pass.length < 6) return null;
   if (
     isPlaceholderValue(pass) ||
