@@ -296,3 +296,76 @@ test('code-drift ignores Vercel built-ins and commented-out optional keys', () =
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('public-leak allows boolean/empty feature flags containing PASSWORD while catching real secrets', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': [
+        'NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP=',
+        'NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNIN=false',
+        'NEXT_PUBLIC_ALLOW_PASSWORD_LOGIN=true',
+        'NEXT_PUBLIC_DB_PASSWORD=123',
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+    const leaks = res.diagnostics.filter((d) => d.rule === 'env/public-leak').map((d) => d.key);
+    assert.deepEqual(leaks, ['NEXT_PUBLIC_DB_PASSWORD']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('git-guard and discovery ignore .diff/.patch files and .env symlink pointers', () => {
+  const dir = makeTempDir();
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir });
+    execFileSync('git', ['config', 'user.name', 'Test User'], { cwd: dir });
+
+    writeFiles(dir, {
+      'app_diff/.env.client.diff': '--- a/.env\n+++ b/.env\n',
+      'app_diff/.env.vault.diff': '--- a/.env\n',
+      '.env.patch': 'patch content\n',
+      'apps/web/.env': '../../.env\n',
+      '.env': 'SECRET=real\n',
+    });
+
+    execFileSync('git', ['add', 'app_diff/.env.client.diff', 'app_diff/.env.vault.diff', '.env.patch', '.env'], { cwd: dir });
+    execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: dir });
+
+    const rootRes = checkEnv({ cwd: dir, checks: { codeDrift: false } });
+    const tracked = rootRes.diagnostics.filter((d) => d.rule === 'env/git-tracked').map((d) => d.file);
+    assert.deepEqual(tracked, ['.env']);
+
+    // Symlink pointer file in apps/web/.env should be ignored by discovery (no syntax-error)
+    const webRes = checkEnv({ cwd: path.join(dir, 'apps/web'), checks: { gitGuard: false, codeDrift: false } });
+    assert.deepEqual(webRes.filesChecked, []);
+    assert.equal(webRes.diagnostics.some((d) => d.rule === 'env/syntax-error'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('secret-leak ignores single-label Docker Compose DB hostnames and code-drift ignores PaaS built-ins', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': 'DATABASE_URL=postgresql://postgres:typebot@typebot-db:5432/typebot\n',
+      'src/server.ts': [
+        'const port = process.env.PORT;',
+        'const host = process.env.HOST;',
+        'const render = process.env.RENDER_INTERNAL_HOSTNAME;',
+        'const railway = process.env.RAILWAY_ENVIRONMENT;',
+        'const fly = process.env.FLY_APP_NAME;',
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/live-secret'), false);
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/phantom-var'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
