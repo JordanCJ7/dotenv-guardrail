@@ -26,6 +26,10 @@ const DEFAULT_SOURCE_DIRS = ['src', 'app', 'pages', 'lib', 'server', 'api', 'com
 const TEMPLATE_ENV_RE =
   /^(?:\.env|env)(?:[.-][A-Za-z0-9_-]+)*\.(?:example|template|sample|dist|defaults|schema)(?:[-.][A-Za-z0-9_-]+)?$/i;
 
+const NON_SECRET_ENV_SUFFIX_RE = /\.(?:bak|vault|diff|patch)$/i;
+
+const ENV_SYMLINK_POINTER_RE = /^\.\.?[\\/][^\r\n]*\.env(?:\.[^\\/\r\n\s]+)?$/;
+
 const WORKSPACE_SKIP_DIRS = new Set([
   'node_modules',
   '.git',
@@ -41,6 +45,32 @@ const WORKSPACE_SKIP_DIRS = new Set([
 export function isTemplateEnvFile(fileNameOrPath: string): boolean {
   const base = fileNameOrPath.split(/[\\/]/).pop() ?? fileNameOrPath;
   return TEMPLATE_ENV_RE.test(base);
+}
+
+/**
+ * Determine whether a filename or path represents a non-secret `.env` artifact
+ * (templates/examples, backups, vaults, or diff/patch files).
+ */
+export function isNonSecretEnvFile(fileNameOrPath: string): boolean {
+  const base = fileNameOrPath.split(/[\\/]/).pop() ?? fileNameOrPath;
+  return isTemplateEnvFile(base) || NON_SECRET_ENV_SUFFIX_RE.test(base);
+}
+
+function isEnvSymlinkOrPointer(fullPath: string): boolean {
+  try {
+    const lstat = fs.lstatSync(fullPath);
+    if (lstat.isSymbolicLink()) return true;
+    if (!lstat.isFile()) return true;
+    if (lstat.size > 0 && lstat.size < 256) {
+      const content = fs.readFileSync(fullPath, 'utf8').trim();
+      if (ENV_SYMLINK_POINTER_RE.test(content)) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 interface FileConfigShape {
@@ -132,24 +162,10 @@ export function discoverEnvFiles(cwd: string, exampleFile: string | null): strin
   return entries
     .filter((name) => {
       if (exampleSet.has(name)) return false;
-      if (isTemplateEnvFile(name)) return false;
-      if (name === '.env') return true;
-      if (name.startsWith('.env.')) {
-        // Ignore common backup or vault files
-        if (name.endsWith('.bak') || name.endsWith('.vault')) {
-          return false;
-        }
-        return true;
-      }
-      return false;
+      if (isNonSecretEnvFile(name)) return false;
+      return name === '.env' || name.startsWith('.env.');
     })
-    .filter((name) => {
-      try {
-        return fs.statSync(path.join(cwd, name)).isFile();
-      } catch {
-        return false;
-      }
-    })
+    .filter((name) => !isEnvSymlinkOrPointer(path.join(cwd, name)))
     .sort();
 }
 

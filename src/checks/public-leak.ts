@@ -29,6 +29,11 @@ const KNOWN_PUBLIC_SAFE_KEY_RE =
 const KNOWN_PUBLIC_SAFE_VALUE_RE =
   /^(?:pk_(?:live|test)_|phc_|https:\/\/[a-f0-9]+@[^/]*sentry\.io\/\d+)/i;
 
+const FEATURE_FLAG_KEY_RE =
+  /(?:^|_)(?:DISABLE|ENABLE|ALLOW|SHOW|HIDE|HAS|IS|USE)_|_(?:ENABLED|DISABLED|SIGNUP|SIGNIN|LOGIN|AUTH_MODE|FEATURE|FLAG)$/i;
+
+const BOOLEAN_OR_EMPTY_VALUE_RE = /^(?:|true|false|0|1|yes|no|on|off)$/i;
+
 function matchPublicPrefix(key: string, prefixes: string[]): string | null {
   for (const prefix of prefixes) {
     if (key.startsWith(prefix)) return prefix;
@@ -88,6 +93,13 @@ export function runPublicLeakCheck(
       if (KNOWN_PUBLIC_SAFE_VALUE_RE.test(entry.value)) continue;
 
       const remainder = entry.key.slice(prefix.length);
+      if (
+        FEATURE_FLAG_KEY_RE.test(remainder) &&
+        BOOLEAN_OR_EMPTY_VALUE_RE.test(entry.value.trim())
+      ) {
+        continue;
+      }
+
       const matchedPattern = SENSITIVE_KEY_PATTERNS.find((p) =>
         p.regex.test(remainder),
       );
