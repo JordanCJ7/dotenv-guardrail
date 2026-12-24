@@ -369,3 +369,40 @@ test('secret-leak ignores single-label Docker Compose DB hostnames and code-drif
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('code-drift skips commented-out lines and ignores SKIP_ENV_VALIDATION / PRIMARY_REGION', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': 'REAL_KEY=\n',
+      'src/env.ts': [
+        '// NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,',
+        ' * Example: process.env.DOC_ONLY_VAR',
+        'const skip = !!process.env.SKIP_ENV_VALIDATION;',
+        'const region = process.env.PRIMARY_REGION;',
+        'const real = process.env.REAL_KEY;',
+        'const missing = process.env.ACTUALLY_MISSING;',
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false } });
+    const phantoms = res.diagnostics.filter((d) => d.rule === 'env/phantom-var').map((d) => d.key);
+    assert.deepEqual(phantoms, ['ACTUALLY_MISSING']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('secret-leak ignores repeating blah placeholders matching provider key prefixes', () => {
+  const dir = makeTempDir();
+  try {
+    writeFiles(dir, {
+      '.env.example': 'RESEND_API_KEY="re_blAh_blaHBlaHblahBLAhBlAh"\n',
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+    assert.equal(res.diagnostics.some((d) => d.rule === 'env/live-secret'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
