@@ -106,6 +106,8 @@ const BUILTIN_ENV_VARS = new Set([
   'RAILWAY_PUBLIC_DOMAIN',
   'FLY_APP_NAME',
   'FLY_REGION',
+  'PRIMARY_REGION',
+  'SKIP_ENV_VALIDATION',
   'GITHUB_ACTIONS',
   'GITHUB_SHA',
   'GITHUB_REF',
@@ -210,6 +212,8 @@ export function runCodeDriftCheck(
     for (let idx = 0; idx < lines.length; idx += 1) {
       const lineText = lines[idx] ?? '';
       if (!lineText.includes('.env')) continue;
+      const trimmedLine = lineText.trimStart();
+      if (trimmedLine.startsWith('//') || trimmedLine.startsWith('*')) continue;
       if (/dotenv-guardrail-ignore(?:\s|$)/i.test(lineText)) continue;
 
       for (const pattern of ENV_REF_PATTERNS) {
