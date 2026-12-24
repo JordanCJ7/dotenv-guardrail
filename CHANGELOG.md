@@ -5,6 +5,17 @@ All notable changes to `dotenv-guardrail` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-24
+
+### Added
+- Expanded `code-drift` built-ins with universal and PaaS environment variables (`PORT`, `HOST`, `RENDER`, `RENDER_INTERNAL_HOSTNAME`, `RENDER_EXTERNAL_URL`, `RENDER_SERVICE_ID`, `RAILWAY_ENVIRONMENT`, `RAILWAY_PUBLIC_DOMAIN`, `FLY_APP_NAME`, `FLY_REGION`).
+
+### Fixed
+- Eliminated `env/public-leak` false positives on boolean or empty client feature flags containing `PASSWORD` (e.g. `NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP=false`) while still catching non-boolean values and real secret names.
+- Ignored `.diff` and `.patch` artifacts (e.g. `.env.client.diff`, `.env.vault.diff`) in both `git-guard` and file discovery.
+- Skipped Git symlink `.env` entries (`120000` mode in Git index/staging and text symlink pointers like `../../.env` on Windows) to prevent false `env/git-tracked` and `env/syntax-error` reports.
+- Treated single-label Docker Compose hostnames without a dot (e.g. `typebot-db`) as local hosts in `env/live-secret` database URL checks.
+
 ## [0.3.1] - 2026-12-21
 
 ### Added
