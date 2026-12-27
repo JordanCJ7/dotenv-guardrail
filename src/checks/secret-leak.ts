@@ -37,7 +37,7 @@ const PLACEHOLDER_RE =
   /^(?:your[_-]?|my[_-]?|replace[_-]?|change[_-]?me|placeholder|example|dummy|fake|test[_-]?|sample|todo|tbd|xxx+|000+|1234|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|\[[^\]]+\])/i;
 
 const PLACEHOLDER_SUBSTR_RE =
-  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx|\*{3,})/i;
+  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx|(?:blah){2,}|\*{3,})/i;
 
 const DB_URL_RE =
   /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/([^:\s/@]+):([^@\s/]+)@([^:/\s?]+)/i;
