@@ -5,6 +5,13 @@ All notable changes to `dotenv-guardrail` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-27
+
+### Fixed
+- Exempted Firebase web API keys (`AIza...` when the key name contains `FIREBASE`) in `env/live-secret` to match `env/public-leak`.
+- Treated repeated dummy suffixes (e.g. `SK00000000000000000000000000000000`) as placeholders in `isPlaceholderValue()`.
+- Recognized `<your-...>` placeholders inside multiline and PEM key wrappers (e.g. `PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n<your-rsa-private-key-here>\n..."`).
+
 ## [0.3.3] - 2026-12-24
 
 ### Added
