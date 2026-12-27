@@ -406,3 +406,26 @@ test('secret-leak ignores repeating blah placeholders matching provider key pref
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('secret-leak ignores Firebase web keys, all-zero dummy suffixes, and PEM placeholders', () => {
+  const dir = makeTempDir();
+  const fakeFirebaseKey = 'AIza' + 'SyDummyFirebaseWebKey12345678901234';
+  const fakeTwilioDummy = 'SK' + '0'.repeat(32);
+  const fakeGeminiKey = 'AIza' + 'SyRealGeminiServerKey12345678901234';
+  try {
+    writeFiles(dir, {
+      '.env.example': [
+        `VITE_APP_FIREBASE_CONFIG='{"apiKey":"${fakeFirebaseKey}"}'`,
+        `TWILIO_API_KEY_SID=${fakeTwilioDummy}`,
+        'PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\\n<your-rsa-private-key-here>\\n-----END RSA PRIVATE KEY-----\\n"',
+        `GEMINI_API_KEY=${fakeGeminiKey}`,
+      ].join('\n'),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+    const secrets = res.diagnostics.filter((d) => d.rule === 'env/live-secret').map((d) => d.key);
+    assert.deepEqual(secrets, ['GEMINI_API_KEY']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

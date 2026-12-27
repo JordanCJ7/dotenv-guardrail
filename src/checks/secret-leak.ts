@@ -37,7 +37,7 @@ const PLACEHOLDER_RE =
   /^(?:your[_-]?|my[_-]?|replace[_-]?|change[_-]?me|placeholder|example|dummy|fake|test[_-]?|sample|todo|tbd|xxx+|000+|1234|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|\[[^\]]+\])/i;
 
 const PLACEHOLDER_SUBSTR_RE =
-  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx|(?:blah){2,}|\*{3,})/i;
+  /(?:your[_-]?(?:api[_-]?key|secret|token|password|key|url|host)|changeme|replace[_-]?me|insert[_-]?here|example\.com|placeholder|xxxxxxx|(?:blah){2,}|<your-[^>]+>|\*{3,})/i;
 
 const DB_URL_RE =
   /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/([^:\s/@]+):([^@\s/]+)@([^:/\s?]+)/i;
@@ -70,8 +70,8 @@ export function isPlaceholderValue(value: string): boolean {
   if (v === '') return true;
   if (PLACEHOLDER_RE.test(v)) return true;
   if (PLACEHOLDER_SUBSTR_RE.test(v)) return true;
-  // Repeated single character (e.g. "aaaaaaaaaaaa")
-  if (/^(.)\1{5,}$/.test(v)) return true;
+  // Repeated single character (e.g. "aaaaaaaaaaaa") or long repeated dummy suffix (e.g. "SK0000000000...")
+  if (/^(.)\1{5,}$/.test(v) || /(.)\1{9,}/.test(v)) return true;
   return false;
 }
 
@@ -129,6 +129,10 @@ export function detectLiveSecret(key: string, value: string): SecretMatch | null
 
   for (const pattern of SECRET_PATTERNS) {
     if (pattern.regex.test(trimmed)) {
+      // Firebase web API keys (AIza...) are intentionally public client identifiers
+      if (pattern.provider === 'Google / Gemini API key' && /FIREBASE/i.test(key)) {
+        return null;
+      }
       return {
         provider: pattern.provider,
         redacted: redactSecret(trimmed),
