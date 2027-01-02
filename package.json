@@ -1,7 +1,7 @@
 {
   "name": "dotenv-guardrail",
-  "version": "0.3.4",
-  "description": "Zero-config, zero-dependency pre-flight check for .env files — catches drift, client-bundle secret leaks, git exposure, and live keys in templates.",
+  "version": "0.4.0",
+  "description": "Zero-config, zero-dependency pre-flight check for .env files - catches drift, client-bundle secret leaks, hardcoded MCP credentials, git exposure, and live keys in templates.",
   "type": "module",
   "sideEffects": false,
   "bin": {
@@ -46,7 +46,9 @@
     "vite",
     "cli",
     "sarif",
-    "ci"
+    "ci",
+    "mcp",
+    "ai-security"
   ],
   "author": "JordanCJ7",
   "license": "MIT",

@@ -5,6 +5,18 @@ All notable changes to `dotenv-guardrail` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2027-01-02
+
+### Added
+- Expanded `ai-guard` to check `.windsurfignore`, `.clineignore`, `.rooignore`, `.aiderignore`, and `.copilotignore` for `.env` exclusions.
+- Added `env/mcp-secret` rule to scan `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, and `.roo/mcp.json` for hardcoded live credentials in `env` and `headers` blocks (with strict redaction and `${...}` template skipping).
+- Added `npx dotenv-guardrail init` subcommand (with `--config` and `--force` flags) and programmatic `initProject()` API to generate a safe `.env.example` with all values stripped and an optional `dotenv-guardrail.config.json`.
+- Added terminal demo SVG (`assets/demo.svg`), offline execution guarantee, and competitor comparison table to `README.md`.
+
+### Changed
+- `ai-guard` now scans MCP configuration files even when no local `.env` file is present.
+- Replaced em dashes in CLI help and diagnostic messages with standard hyphens.
+
 ## [0.3.4] - 2026-12-27
 
 ### Fixed

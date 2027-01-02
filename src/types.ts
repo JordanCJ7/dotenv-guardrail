@@ -19,7 +19,8 @@ export type RuleId =
   | 'env/live-secret'
   | 'env/phantom-var'
   | 'env/unused-var'
-  | 'env/ai-exposed';
+  | 'env/ai-exposed'
+  | 'env/mcp-secret';
 
 /**
  * Supported CLI output formats.

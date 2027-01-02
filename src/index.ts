@@ -46,6 +46,8 @@ export {
 } from './config.js';
 export { parseEnvContent, parseEnvFile } from './parser/env-parser.js';
 export { detectLiveSecret, isPlaceholderValue, redactSecret } from './checks/secret-leak.js';
+export { initProject } from './init.js';
+export type { InitOptions, InitResult } from './init.js';
 export { formatGitHub, formatJson, formatPretty, formatSarif };
 
 const SEVERITY_ORDER: Record<Severity, number> = {

@@ -1,12 +1,12 @@
 # dotenv-guardrail
 
-Zero-config CLI for catching `.env` drift, leaked client-side secrets, git exposure, and live keys in `.env.example`.
+Zero-config CLI for catching `.env` drift, leaked client-side secrets, hardcoded MCP credentials, git exposure, and live keys in `.env.example`.
 
 [![npm](https://img.shields.io/npm/v/dotenv-guardrail)](https://www.npmjs.com/package/dotenv-guardrail)
 [![CI](https://github.com/JordanCJ7/dotenv-guardrail/actions/workflows/ci.yml/badge.svg)](https://github.com/JordanCJ7/dotenv-guardrail/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/JordanCJ7/dotenv-guardrail)](./LICENSE)
 
-No runtime dependencies. Requires Node.js 18+.
+**Zero runtime dependencies. Zero network calls. 100% local execution.** Requires Node.js 18+.
 
 ## Quickstart
 
@@ -16,21 +16,27 @@ Run in any project directory without installing anything:
 npx dotenv-guardrail
 ```
 
-```text
-.env
-  ERROR [env/public-leak] Sensitive AI provider API key "NEXT_PUBLIC_OPENAI_API_KEY" uses client-exposed prefix "NEXT_PUBLIC_" — this will leak into the browser bundle. (.env:4)
-        → Rename to "OPENAI_API_KEY" (server-only), or if intentionally public, add "NEXT_PUBLIC_OPENAI_API_KEY" to allowPublicKeys or append "# dotenv-guardrail-ignore public-leak".
-  WARN  [env/extra-key] Undocumented key "REDIS_URL" exists in ".env" but is missing from ".env.example". (.env:7)
-        → Run "npx dotenv-guardrail --fix" to safely append "REDIS_URL=" as an empty placeholder to ".env.example".
+![dotenv-guardrail terminal demo](https://raw.githubusercontent.com/JordanCJ7/dotenv-guardrail/main/assets/demo.svg)
 
-.env.example
-  ERROR [env/live-secret] Possible live GitHub Personal Access Token found in ".env.example" for key "GITHUB_TOKEN" (ghp_...wxyz). (.env.example:2)
-        → Replace the value with an empty placeholder (GITHUB_TOKEN=) and rotate the credential if it was committed.
+To scaffold a safe `.env.example` (with all secret values stripped) and an optional config file:
 
-✖ dotenv-guardrail failed: 2 errors, 1 warning (2 files checked in 9ms)
+```bash
+npx dotenv-guardrail init --config
 ```
 
 Raw secret values are always redacted in terminal, JSON, GitHub, and SARIF output.
+
+## How it compares
+
+| Feature | `dotenv-guardrail` | `dotenv-linter` | `@t3-oss/env` | `gitleaks` |
+| --- | :---: | :---: | :---: | :---: |
+| Zero runtime deps & offline | Yes | Yes | No | Yes |
+| `.env` vs `.env.example` drift | Yes | Compare mode | No | No |
+| Client-prefix leak guard (`NEXT_PUBLIC_`, `VITE_`) | Yes | No | Partial (runtime) | No |
+| Live keys in `.env.example` | Yes | No | No | Partial |
+| AI ignore & `.mcp.json` secret checks | Yes | No | No | No |
+| Codebase phantom/unused var audit | Yes | No | No | No |
+| SARIF 2.1.0 & GitHub PR annotations | Yes | No | No | Yes |
 
 ## Checks
 
@@ -41,12 +47,13 @@ Raw secret values are always redacted in terminal, JSON, GitHub, and SARIF outpu
 | Git exposure | `env/git-not-ignored`, `env/git-tracked`, `env/git-staged` | Uses `git check-ignore`, `git ls-files`, and `git diff --cached` to catch unignored, already-tracked, or staged `.env*` files. |
 | Template secrets | `env/live-secret` | Scans `.env.example` and tracked `.env*` files for live provider keys (OpenAI, Anthropic, Gemini, AWS, GitHub, Stripe, Slack, Resend, HuggingFace, JWTs, private keys, DB URLs with credentials). |
 | Codebase usage | `env/phantom-var`, `env/unused-var` | Scans `process.env`, `import.meta.env`, `Bun.env`, and `Deno.env.get` references to find variables missing from `.env` or unused in `.env.example`. |
-| AI ignore files | `env/ai-exposed` | Notes when `.cursorignore`, `.aiignore`, `.claudeignore`, or `.codeiumignore` exists without excluding `.env`. |
+| AI workflow guard | `env/ai-exposed`, `env/mcp-secret` | Checks AI ignore files (`.cursorignore`, `.aiignore`, `.claudeignore`, `.codeiumignore`, `.windsurfignore`, `.clineignore`, `.rooignore`, `.aiderignore`, `.copilotignore`) for `.env` exclusions, and scans MCP configs (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, `.roo/mcp.json`) for hardcoded live credentials. |
 
-## Options
+## Commands and options
 
 ```bash
 npx dotenv-guardrail [options]
+npx dotenv-guardrail init [--config] [--force] [--cwd <dir>]
 ```
 
 | Flag | Description |
@@ -56,6 +63,8 @@ npx dotenv-guardrail [options]
 | `--example <file>` | Template file path (auto-detected if omitted). |
 | `--format <type>` | Output format: `pretty`, `json`, `github`, or `sarif`. |
 | `--fix` | Append undocumented keys to `.env.example` as empty `KEY=` placeholders and add unignored `.env*` files to `.gitignore`. Never copies secret values. |
+| `--config` | (`init`) Also scaffold `dotenv-guardrail.config.json`. |
+| `--force` | (`init`) Overwrite existing `.env.example` or config file. |
 | `--staged` | Pre-commit mode focusing git checks on staged files. |
 | `--strict` | Treat warnings as errors (exit code `1`). |
 | `-w`, `--workspaces` | Scan monorepo packages declared in `package.json` (`workspaces`) or `pnpm-workspace.yaml`. |
@@ -147,7 +156,9 @@ Optional configuration can live in `dotenv-guardrail.config.json` or under `"dot
 Ships as ESM with TypeScript declarations (`.d.ts`).
 
 ```ts
-import { checkEnv, formatResult } from 'dotenv-guardrail';
+import { checkEnv, formatResult, initProject } from 'dotenv-guardrail';
+
+initProject({ cwd: process.cwd(), config: true });
 
 const result = checkEnv({
   cwd: process.cwd(),

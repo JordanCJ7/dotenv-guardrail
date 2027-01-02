@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="350" viewBox="0 0 800 350" role="img" aria-label="dotenv-guardrail terminal demo showing caught leaks in 11ms">
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 13px; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; fill: #9ca3af; }
+      .prompt { fill: #6ee7b7; }
+      .cmd { fill: #f9fafb; font-weight: 600; }
+      .file { fill: #e5e7eb; font-weight: 700; }
+      .err { fill: #f87171; font-weight: 700; }
+      .warn { fill: #fbbf24; font-weight: 700; }
+      .rule { fill: #93c5fd; }
+      .text { fill: #d1d5db; }
+      .hint { fill: #9ca3af; }
+      .summary { fill: #f87171; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="800" height="350" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <rect x="0" y="0" width="800" height="36" rx="12" fill="#161b22"/>
+  <rect x="0" y="24" width="800" height="12" fill="#161b22"/>
+  <line x1="0" y1="36" x2="800" y2="36" stroke="#30363d" stroke-width="1"/>
+
+  <circle cx="20" cy="18" r="6" fill="#ff5f56"/>
+  <circle cx="40" cy="18" r="6" fill="#ffbd2e"/>
+  <circle cx="60" cy="18" r="6" fill="#27c93f"/>
+  <text x="400" y="22" text-anchor="middle" class="title">dotenv-guardrail - 100% local, zero network calls</text>
+
+  <g class="mono">
+    <text x="24" y="64"><tspan class="prompt">$</tspan> <tspan class="cmd">npx dotenv-guardrail</tspan></text>
+
+    <text x="24" y="94" class="file">.env</text>
+    <text x="36" y="114"><tspan class="err">ERROR</tspan> <tspan class="rule">[env/public-leak]</tspan> <tspan class="text">NEXT_PUBLIC_OPENAI_API_KEY uses client-exposed prefix "NEXT_PUBLIC_" (.env:4)</tspan></text>
+    <text x="52" y="132" class="hint">-&gt; Rename to "OPENAI_API_KEY" (server-only) or add to allowPublicKeys.</text>
+    <text x="36" y="154"><tspan class="warn">WARN </tspan> <tspan class="rule">[env/extra-key]</tspan> <tspan class="text">Undocumented key "REDIS_URL" missing from ".env.example" (.env:7)</tspan></text>
+    <text x="52" y="172" class="hint">-&gt; Run "npx dotenv-guardrail --fix" to append "REDIS_URL=" as an empty placeholder.</text>
+
+    <text x="24" y="200" class="file">.cursor/mcp.json</text>
+    <text x="36" y="220"><tspan class="err">ERROR</tspan> <tspan class="rule">[env/mcp-secret]</tspan> <tspan class="text">Live GitHub PAT hardcoded for "GITHUB_TOKEN" (ghp_...wxyz) (.cursor/mcp.json:6)</tspan></text>
+    <text x="52" y="238" class="hint">-&gt; Replace with "${env:GITHUB_TOKEN}" instead of hardcoding credentials.</text>
+
+    <text x="24" y="266" class="file">.env.example</text>
+    <text x="36" y="286"><tspan class="err">ERROR</tspan> <tspan class="rule">[env/live-secret]</tspan> <tspan class="text">Live Stripe secret key found for "STRIPE_SECRET_KEY" (sk_l...9a2b) (.env.example:3)</tspan></text>
+
+    <text x="24" y="322" class="summary">x dotenv-guardrail failed: 3 errors, 1 warning (3 files checked in 11ms)</text>
+  </g>
+</svg>

@@ -14,6 +14,7 @@ const RULE_DESCRIPTIONS: Record<RuleId, string> = {
   'env/phantom-var': 'Environment variable referenced in source code is not defined in .env or example file.',
   'env/unused-var': 'Environment variable in example file was not found in scanned source directories.',
   'env/ai-exposed': 'AI assistant ignore file does not exclude .env files.',
+  'env/mcp-secret': 'Possible live credential hardcoded in an MCP configuration file.',
 };
 
 function mapSarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
@@ -26,7 +27,7 @@ function mapSarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
  * Format a `CheckResult` as a SARIF 2.1.0 report for GitHub Code Scanning
  * and enterprise security dashboards.
  */
-export function formatSarif(result: CheckResult, version = '0.3.4'): string {
+export function formatSarif(result: CheckResult, version = '0.4.0'): string {
   const triggeredRuleIds = Array.from(
     new Set(result.diagnostics.map((d) => d.rule)),
   );
