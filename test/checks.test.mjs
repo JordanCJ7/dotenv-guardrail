@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { checkEnv, formatJson, formatSarif } from '../dist/index.js';
+import { checkEnv, formatJson, formatSarif, initProject } from '../dist/index.js';
 
 function makeTempDir(prefix = 'dotenv-guardrail-test-') {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -425,6 +425,188 @@ test('secret-leak ignores Firebase web keys, all-zero dummy suffixes, and PEM pl
     const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
     const secrets = res.diagnostics.filter((d) => d.rule === 'env/live-secret').map((d) => d.key);
     assert.deepEqual(secrets, ['GEMINI_API_KEY']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ai-guard flags expanded AI ignore files missing .env exclusion', () => {
+  const ignoreFiles = [
+    '.windsurfignore',
+    '.clineignore',
+    '.rooignore',
+    '.aiderignore',
+    '.copilotignore',
+  ];
+
+  for (const ignoreFile of ignoreFiles) {
+    const dir = makeTempDir();
+    try {
+      writeFiles(dir, {
+        '.env': 'API_KEY=123\n',
+        [ignoreFile]: 'node_modules/\n',
+      });
+
+      const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+      assert.equal(
+        res.diagnostics.some((d) => d.rule === 'env/ai-exposed' && d.file === ignoreFile),
+        true,
+        `expected env/ai-exposed for ${ignoreFile}`,
+      );
+
+      writeFiles(dir, { [ignoreFile]: 'node_modules/\n.env\n' });
+      const clean = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+      assert.equal(
+        clean.diagnostics.some((d) => d.rule === 'env/ai-exposed' && d.file === ignoreFile),
+        false,
+        `expected no env/ai-exposed once .env excluded in ${ignoreFile}`,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('ai-guard detects hardcoded live secrets in MCP configs and ignores env templates', () => {
+  const dir = makeTempDir();
+  const fakeGhToken = 'ghp_' + 'AbCdEf1234567890GhIjKlMnOpQrStUvWxYz';
+  const fakeOpenAiKey = 'sk-proj-' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6';
+  const fakeAnthropicKey = 'sk-ant-api03-' + 'AaBbCcDdEeFfGgHhIiJjKkLlMmNnOo';
+
+  try {
+    // No .env file present: MCP scanning should still run
+    writeFiles(dir, {
+      '.mcp.json': JSON.stringify(
+        {
+          mcpServers: {
+            github: {
+              command: 'npx',
+              args: ['-y', '@modelcontextprotocol/server-github'],
+              env: {
+                GITHUB_PERSONAL_ACCESS_TOKEN: fakeGhToken,
+                SAFE_TOKEN: '${env:GITHUB_TOKEN}',
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      '.cursor/mcp.json': JSON.stringify(
+        {
+          mcpServers: {
+            openai: {
+              url: 'https://mcp.example.com',
+              headers: {
+                Authorization: `Bearer ${fakeOpenAiKey}`,
+                'X-Safe-Auth': 'Bearer ${env:OPENAI_API_KEY}',
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      '.vscode/mcp.json': JSON.stringify(
+        {
+          servers: {
+            anthropic: {
+              env: {
+                ANTHROPIC_API_KEY: fakeAnthropicKey,
+                INPUT_TOKEN: '${input:anthropicKey}',
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    });
+
+    const res = checkEnv({ cwd: dir, checks: { gitGuard: false, codeDrift: false } });
+    const mcpFindings = res.diagnostics.filter((d) => d.rule === 'env/mcp-secret');
+    assert.equal(mcpFindings.length, 3);
+    assert.deepEqual(
+      mcpFindings.map((d) => d.file).sort(),
+      ['.cursor/mcp.json', '.mcp.json', '.vscode/mcp.json'],
+    );
+    for (const d of mcpFindings) {
+      assert.equal(d.severity, 'error');
+      assert.equal(typeof d.line, 'number');
+      assert.ok(d.line > 0);
+    }
+
+    const jsonOut = formatJson(res);
+    const sarifOut = formatSarif(res);
+    for (const secret of [fakeGhToken, fakeOpenAiKey, fakeAnthropicKey]) {
+      assert.equal(jsonOut.includes(secret), false);
+      assert.equal(sarifOut.includes(secret), false);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('initProject strips single-line and multiline secrets, respects force, and scaffolds config', () => {
+  const dir = makeTempDir();
+  const fakeSecret = 'sk-proj-' + 'SecretValue1234567890abcdef';
+  const fakePemBody = 'MIIEowIBAAKCAQEA' + 'syntheticPemBodyLine';
+  try {
+    writeFiles(dir, {
+      '.env': [
+        `OPENAI_API_KEY=${fakeSecret}`,
+        `PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----`,
+        fakePemBody,
+        `-----END RSA PRIVATE KEY-----"`,
+        'OPENAI_API_KEY=duplicate_should_dedupe',
+      ].join('\n'),
+    });
+
+    const first = initProject({ cwd: dir, config: true });
+    assert.deepEqual(first.created, ['.env.example', 'dotenv-guardrail.config.json']);
+    assert.deepEqual(first.skipped, []);
+
+    const exampleContent = fs.readFileSync(path.join(dir, '.env.example'), 'utf8');
+    assert.equal(exampleContent.includes(fakeSecret), false);
+    assert.equal(exampleContent.includes(fakePemBody), false);
+    assert.equal(exampleContent.includes('OPENAI_API_KEY=\n'), true);
+    assert.equal(exampleContent.includes('PRIVATE_KEY=\n'), true);
+    assert.equal(exampleContent.match(/^OPENAI_API_KEY=/gm)?.length, 1);
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'dotenv-guardrail.config.json'), 'utf8'));
+    assert.equal(cfg.checks.aiGuard, true);
+
+    // Without force, existing files are skipped
+    const second = initProject({ cwd: dir, config: true });
+    assert.deepEqual(second.created, []);
+    assert.deepEqual(second.skipped, ['.env.example', 'dotenv-guardrail.config.json']);
+
+    // With force, existing files are overwritten
+    const third = initProject({ cwd: dir, config: true, force: true });
+    assert.deepEqual(third.created, ['.env.example', 'dotenv-guardrail.config.json']);
+    assert.deepEqual(third.skipped, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI init subcommand creates .env.example and config and exits 0', () => {
+  const dir = makeTempDir();
+  const cliPath = path.resolve(process.cwd(), 'dist', 'cli.js');
+  const fakeToken = 'ghp_' + 'FakeCliInitToken1234567890abcdef';
+  try {
+    writeFiles(dir, { '.env': `GITHUB_TOKEN=${fakeToken}\n` });
+
+    const out = execFileSync(process.execPath, [cliPath, 'init', '--cwd', dir, '--config'], {
+      encoding: 'utf8',
+    });
+    assert.match(out, /Created \.env\.example/);
+    assert.match(out, /Created dotenv-guardrail\.config\.json/);
+
+    const exampleContent = fs.readFileSync(path.join(dir, '.env.example'), 'utf8');
+    assert.equal(exampleContent.includes(fakeToken), false);
+    assert.equal(exampleContent.includes('GITHUB_TOKEN=\n'), true);
+    assert.equal(fs.existsSync(path.join(dir, 'dotenv-guardrail.config.json')), true);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
