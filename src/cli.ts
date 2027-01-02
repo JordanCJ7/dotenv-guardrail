@@ -1,14 +1,15 @@
 import { parseArgs } from 'node:util';
-import { checkEnv, formatResult } from './index.js';
+import { checkEnv, formatResult, initProject } from './index.js';
 import type { PreflightOptions, OutputFormat } from './types.js';
 
-const VERSION = '0.3.4';
+const VERSION = '0.4.0';
 
 const HELP_TEXT = `
-dotenv-guardrail v${VERSION} — Zero-config pre-flight check for .env files
+dotenv-guardrail v${VERSION} - Zero-config pre-flight check for .env files
 
 Usage:
   npx dotenv-guardrail [options]
+  npx dotenv-guardrail init [--config] [--force] [--cwd <dir>]
 
 Options:
   --cwd <dir>          Working directory to inspect (default: current directory)
@@ -16,6 +17,8 @@ Options:
   --example <file>     Explicit example/template file (default: auto-detected)
   --format <type>      Output format: pretty | json | github | sarif (default: pretty)
   --fix                Safely append undocumented keys as empty placeholders & update .gitignore
+  --config             (init) Also scaffold dotenv-guardrail.config.json
+  --force              (init) Overwrite existing .env.example or config file
   --staged             Pre-commit mode: focus git checks on staged files
   --strict             Treat warnings as errors (exit code 1)
   -w, --workspaces     Scan monorepo packages from package.json / pnpm-workspace.yaml
@@ -24,7 +27,7 @@ Options:
   --no-git-guard       Disable git ignore/tracked/staged checks
   --no-secret-leak     Disable live secret scanning in templates
   --no-code-drift      Disable codebase process.env / import.meta.env audit
-  --no-ai-guard        Disable AI ignore-file advisory check
+  --no-ai-guard        Disable AI ignore-file & MCP config checks
   -v, --version        Show version
   -h, --help           Show this help message
 
@@ -35,6 +38,7 @@ Exit Codes:
 
 Examples:
   npx dotenv-guardrail
+  npx dotenv-guardrail init --config
   npx dotenv-guardrail --fix
   npx dotenv-guardrail --staged
   npx dotenv-guardrail --workspaces
@@ -57,6 +61,8 @@ function runCli(): void {
         example: { type: 'string' },
         format: { type: 'string', default: 'pretty' },
         fix: { type: 'boolean', default: false },
+        config: { type: 'boolean', default: false },
+        force: { type: 'boolean', default: false },
         staged: { type: 'boolean', default: false },
         strict: { type: 'boolean', default: false },
         workspaces: { type: 'boolean', short: 'w', default: false },
@@ -95,6 +101,26 @@ function runCli(): void {
       `dotenv-guardrail: Invalid --format "${format}". Expected one of: pretty, json, github, sarif.\n`,
     );
     process.exit(2);
+  }
+
+  if (parsed.positionals[0] === 'init') {
+    try {
+      const result = initProject({
+        cwd: (values.cwd as string | undefined) ?? parsed.positionals[1],
+        config: Boolean(values.config),
+        force: Boolean(values.force),
+      });
+      for (const msg of result.messages) {
+        process.stdout.write(`${msg}\n`);
+      }
+      process.stdout.write('Run "npx dotenv-guardrail" to verify your workspace.\n');
+      process.exit(0);
+    } catch (err) {
+      process.stderr.write(
+        `dotenv-guardrail init error: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+      process.exit(2);
+    }
   }
 
   const positionalCwd = parsed.positionals[0];
